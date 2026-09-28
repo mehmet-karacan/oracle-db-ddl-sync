@@ -1,0 +1,28 @@
+# oracle-db-ddl-sync config
+# Secretsiz ornek dosya. Gercek deger/credential'lar environment variable
+# veya Jenkins withCredentials ile saglanir; bu dosyada saklanmaz.
+
+[oracle]
+# python-oracledb thin-mode DSN, orn: "10.10.10.31:1521/CT_GPU_TESTDB"
+dsn_env = "ORACLE_DSN"
+
+[[oracle.schemas]]
+name = "GPU_USER"
+output_dir = "gpu_user"
+user_env = "GPU_USER_DB_USER"
+password_env = "GPU_USER_DB_PASSWORD"
+
+[[oracle.schemas]]
+name = "INNOVA_ODI"
+output_dir = "innova_odi"
+user_env = "INNOVA_ODI_DB_USER"
+password_env = "INNOVA_ODI_DB_PASSWORD"
+
+[git]
+# gpu-db repo'suna push icin. Bu bolum bos/eksikse push atlanir,
+# sadece dosyalar yerel checkout'a yazilir.
+repo_url_env = "GIT_REPO_URL"
+branch = "master"
+username_env = "GIT_USERNAME"
+password_env = "GIT_PASSWORD"
+commit_message = "DDL sync"
