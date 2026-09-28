@@ -5,3 +5,5 @@ __pycache__/
 gpu-db/
 out/
 graft/
+*.egg-info/
+.pytest_cache/
