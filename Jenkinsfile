@@ -16,8 +16,11 @@ pipeline {
         GIT_BRANCH = "master"
         GIT_REPO_URL = "https://tlcbitbucket.innova.com.tr/scm/skyrsm/gpu-db.git"
 
-        BITBUCKET_CREDENTIAL_ID = "gpu-db-http-mkaracan"
-        ORACLE_CREDENTIAL_ID = "<ORACLE_DB_CREDENTIAL_ID>"
+        BITBUCKET_CREDENTIAL_ID = "gpu-db-http-oracle-ddl-sync"
+
+        ORACLE_DSN_CREDENTIAL_ID = "oracle-ddl-sync-dsn"
+        GPU_USER_DB_CREDENTIAL_ID = "oracle-ddl-sync-gpu-user-db"
+        INNOVA_ODI_DB_CREDENTIAL_ID = "oracle-ddl-sync-innova-odi-db"
     }
 
     triggers {
@@ -58,14 +61,19 @@ pipeline {
         stage('Extract DDL and push') {
             steps {
                 withCredentials([
-                    usernamePassword(
-                        credentialsId: "${env.ORACLE_CREDENTIAL_ID}",
-                        usernameVariable: 'ORACLE_USER',
-                        passwordVariable: 'ORACLE_PASSWORD'
-                    ),
                     string(
-                        credentialsId: '<ORACLE_DSN_CREDENTIAL_ID>',
+                        credentialsId: "${env.ORACLE_DSN_CREDENTIAL_ID}",
                         variable: 'ORACLE_DSN'
+                    ),
+                    usernamePassword(
+                        credentialsId: "${env.GPU_USER_DB_CREDENTIAL_ID}",
+                        usernameVariable: 'GPU_USER_DB_USER',
+                        passwordVariable: 'GPU_USER_DB_PASSWORD'
+                    ),
+                    usernamePassword(
+                        credentialsId: "${env.INNOVA_ODI_DB_CREDENTIAL_ID}",
+                        usernameVariable: 'INNOVA_ODI_DB_USER',
+                        passwordVariable: 'INNOVA_ODI_DB_PASSWORD'
                     ),
                     usernamePassword(
                         credentialsId: "${env.BITBUCKET_CREDENTIAL_ID}",
