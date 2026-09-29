@@ -24,6 +24,8 @@ collisions instead of letting the second write silently overwrite the first.
 """
 from __future__ import annotations
 
+import os
+import tempfile
 from pathlib import Path
 
 from .oracle_client import DdlObject
@@ -52,7 +54,22 @@ _PAIRED_GROUPS: dict[str, tuple[str, str]] = {
 _BODY_TYPE_TO_SPEC_TYPE = {body: spec for spec, (body, _dir) in _PAIRED_GROUPS.items()}
 
 
+class UnsafeObjectNameError(ValueError):
+    pass
+
+
 def _safe_filename(name: str) -> str:
+    """Rejects object names that could escape the intended target directory.
+
+    Oracle quoted identifiers ("...") can contain almost any character,
+    including "/" and even NUL in some client encodings. `target_dir / name`
+    would otherwise treat an embedded "/" (or "\\" on Windows) as a path
+    separator -- a path-traversal primitive if a schema ever contained a
+    maliciously or accidentally crafted quoted identifier. Fail loudly
+    instead of silently writing outside Tables/, Packages/, etc.
+    """
+    if not name or "/" in name or "\\" in name or "\x00" in name or name in (".", ".."):
+        raise UnsafeObjectNameError(f"unsafe object name for filesystem: {name!r}")
     return f"{name}.sql"
 
 
@@ -66,6 +83,23 @@ def _to_crlf_bytes(text: str) -> bytes:
     """
     normalized = text.replace("\r\n", "\n").replace("\r", "\n")
     return normalized.replace("\n", "\r\n").encode("utf-8")
+
+
+def _write_atomic(path: Path, data: bytes) -> None:
+    """Writes via temp-file-then-rename so a crash mid-write (Jenkins agent
+    killed, disk full, process OOM-killed) can never leave a half-written
+    .sql file sitting where `git add` would pick it up and commit it.
+    """
+    fd, tmp_path = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_path, path)
+    except BaseException:
+        Path(tmp_path).unlink(missing_ok=True)
+        raise
 
 
 def write_objects(root: Path, output_dir: str, objects: list[DdlObject]) -> set[Path]:
@@ -86,11 +120,13 @@ def write_objects(root: Path, output_dir: str, objects: list[DdlObject]) -> set[
         # mkdir above alone would leave no trace in the repo -- an empty
         # schema and a job that silently never ran for it would look
         # identical. This marker makes "ran, found nothing" visible.
-        marker.write_text(
-            "No extractable DDL objects were found for this schema on this "
-            "run. This file exists only so that fact is visible in git "
-            "history instead of the schema folder simply not appearing.\n",
-            encoding="utf-8",
+        _write_atomic(
+            marker,
+            (
+                "No extractable DDL objects were found for this schema on this "
+                "run. This file exists only so that fact is visible in git "
+                "history instead of the schema folder simply not appearing.\n"
+            ).encode("utf-8"),
         )
         return {marker}
     marker.unlink(missing_ok=True)  # schema is no longer empty; drop our own marker
@@ -119,7 +155,7 @@ def write_objects(root: Path, output_dir: str, objects: list[DdlObject]) -> set[
         target_dir = base / folder
         target_dir.mkdir(parents=True, exist_ok=True)
         path = target_dir / filename
-        path.write_bytes(_to_crlf_bytes("\n".join(ddl_fragments)))
+        _write_atomic(path, _to_crlf_bytes("\n".join(ddl_fragments)))
         written.add(path)
 
     for spec_key, (_body_type, combined_dir_name) in _PAIRED_GROUPS.items():
@@ -138,7 +174,7 @@ def write_objects(root: Path, output_dir: str, objects: list[DdlObject]) -> set[
             if name in bodies:
                 combined_parts.append(bodies[name])
             combined_path = combined_dir / _safe_filename(name)
-            combined_path.write_bytes(_to_crlf_bytes("\n".join(combined_parts)))
+            _write_atomic(combined_path, _to_crlf_bytes("\n".join(combined_parts)))
             written.add(combined_path)
 
     return written

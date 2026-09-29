@@ -6,8 +6,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from oracle_ddl_sync.oracle_client import DdlObject
-from oracle_ddl_sync.writer import write_objects
+from oracle_ddl_sync.writer import UnsafeObjectNameError, write_objects
 
 
 def test_ddl_already_containing_crlf_is_not_double_translated(tmp_path: Path):
@@ -182,8 +184,56 @@ def test_marker_is_removed_once_the_schema_has_real_objects_again(tmp_path: Path
 
 
 def test_unknown_object_type_fails_loudly_instead_of_being_silently_dropped(tmp_path: Path):
-    import pytest
-
     objects = [DdlObject("GPU_USER", "DB_LINK", "SOME_LINK", "CREATE DATABASE LINK SOME_LINK ...")]
     with pytest.raises(ValueError, match="DB_LINK"):
         write_objects(tmp_path, "gpu_user", objects)
+
+
+@pytest.mark.parametrize(
+    "malicious_name",
+    [
+        "../../etc/cron.d/evil",
+        "..\\..\\Windows\\System32\\evil",
+        "T/../../../evil",
+        "..",
+        "T\\..\\..\\evil",
+    ],
+)
+def test_object_names_that_could_escape_the_target_directory_are_rejected(
+    tmp_path: Path, malicious_name
+):
+    # A crafted quoted Oracle identifier must never be allowed to steer a
+    # write outside Tables/, Packages/, etc. via embedded path separators.
+    objects = [DdlObject("GPU_USER", "TABLE", malicious_name, "CREATE TABLE whatever (X NUMBER);")]
+
+    with pytest.raises(UnsafeObjectNameError):
+        write_objects(tmp_path, "gpu_user", objects)
+
+    # And nothing must have been written outside the schema root either way.
+    escaped_targets = list(tmp_path.parent.glob("evil")) + list(Path("/").glob("etc/cron.d/evil"))
+    assert not escaped_targets
+
+
+def test_no_leftover_temp_files_after_a_normal_write(tmp_path: Path):
+    write_objects(tmp_path, "gpu_user", [DdlObject("GPU_USER", "TABLE", "T", "CREATE TABLE T (ID NUMBER);")])
+
+    leftover_temp_files = list((tmp_path / "gpu_user" / "Tables").glob(".*.tmp"))
+    assert leftover_temp_files == []
+
+
+def test_write_failure_leaves_no_partial_file_behind(tmp_path: Path, monkeypatch):
+    import oracle_ddl_sync.writer as writer_module
+
+    def failing_fsync(fd):
+        raise OSError("simulated disk failure mid-write")
+
+    monkeypatch.setattr(writer_module.os, "fsync", failing_fsync)
+
+    objects = [DdlObject("GPU_USER", "TABLE", "T", "CREATE TABLE T (ID NUMBER);")]
+    with pytest.raises(OSError, match="simulated disk failure"):
+        write_objects(tmp_path, "gpu_user", objects)
+
+    target_dir = tmp_path / "gpu_user" / "Tables"
+    # Neither the real file nor a dangling .tmp file must be left behind.
+    assert not (target_dir / "T.sql").exists()
+    assert list(target_dir.glob(".*.tmp")) == []

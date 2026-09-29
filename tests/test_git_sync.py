@@ -153,6 +153,59 @@ def test_credentials_never_appear_in_any_git_argv(repo_pair, monkeypatch):
         assert not any(secret_password in arg for arg in cmd)
 
 
+def test_credentials_containing_a_single_quote_do_not_break_out_of_the_askpass_script(
+    repo_pair, monkeypatch
+):
+    # Regression test for a command-injection hole: an earlier version of
+    # _make_askpass_script() interpolated username/password directly into
+    # single-quoted shell script text. A password containing a single quote
+    # would break out of the quoting and let the remainder execute as shell.
+    remote, checkout, branch = repo_pair
+    (checkout / "gpu_user").mkdir()
+    (checkout / "gpu_user" / "T.sql").write_text("x\r\n", encoding="utf-8")
+
+    captured_envs: list[dict] = []
+    real_run = git_sync.subprocess.run
+
+    def spy_run(cmd, *args, **kwargs):
+        if "env" in kwargs:
+            captured_envs.append(kwargs["env"])
+        return real_run(cmd, *args, **kwargs)
+
+    monkeypatch.setattr(git_sync.subprocess, "run", spy_run)
+
+    created_scripts: list[Path] = []
+    real_make_askpass = git_sync._make_askpass_script
+
+    def spy_make_askpass():
+        path = real_make_askpass()
+        created_scripts.append(path)
+        return path
+
+    monkeypatch.setattr(git_sync, "_make_askpass_script", spy_make_askpass)
+
+    malicious_password = "innocent'; touch /tmp/pwned; echo '"
+    config = GitConfig(
+        repo_url=str(remote), branch=branch, username="svc-account",
+        password=malicious_password, commit_message="msg",
+    )
+
+    result = sync(checkout, config, ["gpu_user"])
+
+    assert result == "PUSHED"  # the operation itself must still succeed
+    assert created_scripts
+    # The script's own text must be static and never contain the secret,
+    # regardless of what characters the secret contains.
+    script_text = created_scripts[0].read_text(encoding="utf-8") if created_scripts[0].exists() else ""
+    assert malicious_password not in script_text
+    assert "touch /tmp/pwned" not in script_text
+    # The credential must instead travel as an environment variable value,
+    # passed straight through subprocess with no shell parsing involved.
+    assert any(
+        env.get("ORACLE_DDL_SYNC_GIT_PASSWORD") == malicious_password for env in captured_envs
+    )
+
+
 def test_askpass_script_is_removed_even_when_the_commit_step_fails(repo_pair, monkeypatch):
     remote, checkout, branch = repo_pair
     (checkout / "gpu_user").mkdir()
@@ -161,8 +214,8 @@ def test_askpass_script_is_removed_even_when_the_commit_step_fails(repo_pair, mo
     created_scripts: list[Path] = []
     real_make_askpass = git_sync._make_askpass_script
 
-    def spy_make_askpass(username, password):
-        path = real_make_askpass(username, password)
+    def spy_make_askpass():
+        path = real_make_askpass()
         created_scripts.append(path)
         return path
 

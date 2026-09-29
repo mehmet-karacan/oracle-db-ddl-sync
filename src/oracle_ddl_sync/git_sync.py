@@ -34,18 +34,31 @@ def _run(cmd: list[str], cwd: Path, env: dict[str, str]) -> subprocess.Completed
     return result
 
 
-def _make_askpass_script(username: str, password: str) -> Path:
+_ASKPASS_SCRIPT = (
+    "#!/bin/sh\n"
+    "case \"$1\" in\n"
+    "    *Username*) printf '%s\\n' \"$ORACLE_DDL_SYNC_GIT_USERNAME\" ;;\n"
+    "    *Password*) printf '%s\\n' \"$ORACLE_DDL_SYNC_GIT_PASSWORD\" ;;\n"
+    "esac\n"
+)
+
+
+def _make_askpass_script() -> Path:
+    """Writes a static askpass script; the actual username/password are
+    never embedded in its text (see sync()). They are instead passed
+    through as environment variables at git-invocation time, which is
+    exec()'d directly with no shell parsing involved.
+
+    Interpolating a secret into single-quoted shell script text, as an
+    earlier version of this function did, is a command-injection hole: any
+    secret containing a single quote (') breaks out of the quoting and lets
+    its remaining content run as arbitrary shell. Credential values are not
+    under this tool's control, so that must never be relied on not to happen.
+    """
     fd, path_str = tempfile.mkstemp(prefix="oracle-ddl-sync-askpass-")
     path = Path(path_str)
-    script = (
-        "#!/bin/sh\n"
-        "case \"$1\" in\n"
-        f"    *Username*) printf '%s\\n' '{username}' ;;\n"
-        f"    *Password*) printf '%s\\n' '{password}' ;;\n"
-        "esac\n"
-    )
     with os.fdopen(fd, "w", newline="\n") as fh:
-        fh.write(script)
+        fh.write(_ASKPASS_SCRIPT)
     path.chmod(stat.S_IRWXU)
     return path
 
@@ -79,15 +92,19 @@ def sync(repo_root: Path, git_config: GitConfig, scoped_paths: list[str]) -> str
     if not git_config.enabled:
         raise GitSyncError("git sync requested but repo_url/username/password not configured")
 
-    askpass = _make_askpass_script(git_config.username, git_config.password)
+    askpass = _make_askpass_script()
     env = {
         **os.environ,
         "GIT_ASKPASS": str(askpass),
         "GIT_TERMINAL_PROMPT": "0",
+        "ORACLE_DDL_SYNC_GIT_USERNAME": git_config.username,
+        "ORACLE_DDL_SYNC_GIT_PASSWORD": git_config.password,
     }
     try:
         _verify_remote_matches_config(repo_root, git_config.repo_url, env)
-        _run(["git", "add", "-A", *scoped_paths], repo_root, env)
+        # "--" stops git from ever interpreting a scoped_paths entry as an
+        # option (e.g. a stray "output_dir" starting with "-" in config).
+        _run(["git", "add", "-A", "--", *scoped_paths], repo_root, env)
 
         diff = subprocess.run(
             ["git", "diff", "--cached", "--quiet"],
