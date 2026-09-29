@@ -124,3 +124,27 @@ def test_no_schemas_configured_is_rejected(tmp_path, monkeypatch):
 
     with pytest.raises(RuntimeError, match="oracle.schemas"):
         load_config(path)
+
+
+def test_the_shipped_example_config_actually_loads(monkeypatch):
+    """Catches drift: if config.py's expected shape changes but nobody
+    updates config/example.toml, this fails instead of only being noticed
+    the next time someone tries to run the CLI for real."""
+    example_path = Path(__file__).resolve().parent.parent / "config" / "example.toml"
+    assert example_path.exists(), f"expected {example_path} to exist"
+
+    # Values don't matter, only that every *_env name the file declares is
+    # actually consumable by load_config without raising.
+    monkeypatch.setenv("ORACLE_DSN", "10.10.10.31:1521/CT_GPU_TESTDB")
+    monkeypatch.setenv("GPU_USER_DB_USER", "GPU_USER")
+    monkeypatch.setenv("GPU_USER_DB_PASSWORD", "GPU_USER")
+    monkeypatch.setenv("INNOVA_ODI_DB_USER", "INNOVA_ODI")
+    monkeypatch.setenv("INNOVA_ODI_DB_PASSWORD", "INNOVA_ODI")
+    monkeypatch.delenv("GIT_REPO_URL", raising=False)
+    monkeypatch.delenv("GIT_USERNAME", raising=False)
+    monkeypatch.delenv("GIT_PASSWORD", raising=False)
+
+    config = load_config(example_path)
+
+    assert {s.name for s in config.oracle.schemas} == {"GPU_USER", "INNOVA_ODI"}
+    assert config.git.enabled is False  # no git env vars set in this test

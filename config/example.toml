@@ -1,6 +1,12 @@
 # oracle-db-ddl-sync config
 # Secretsiz ornek dosya. Gercek deger/credential'lar environment variable
 # veya Jenkins withCredentials ile saglanir; bu dosyada saklanmaz.
+#
+# CLI kullanimi (asagidaki env degiskenleri sette oldugunda):
+#   oracle-db-ddl-sync --config config/example.toml --repo-root /path/to/gpu-db-checkout
+#
+# Bu dosyadaki her *_env alani, gercek degerin okunacagi environment
+# degiskeninin ADINI tasir - degerin kendisini degil.
 
 [oracle]
 # python-oracledb thin-mode DSN, orn: "10.10.10.31:1521/CT_GPU_TESTDB"
