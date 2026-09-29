@@ -43,21 +43,21 @@ pipeline {
         )
         credentials(
             name: 'ORACLE_DSN_CREDENTIAL_ID',
-            defaultValue: 'oracle-ddl-sync-dsn',
+            defaultValue: 'gpu-oracle-ddl-sync-dsn',
             description: 'Oracle baglanti bilgisini (host:port/service_name) tasiyan credential. Listede gormuyorsaniz once Jenkins > Credentials altinda (Kind: Secret text) olusturun.',
             credentialType: 'org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl',
             required: true
         )
         credentials(
             name: 'GPU_USER_DB_CREDENTIAL_ID',
-            defaultValue: 'oracle-ddl-sync-gpu-user-db',
+            defaultValue: 'gpu-oracle-ddl-sync-gpu-user-db',
             description: 'Birinci Oracle semasinin kullanici/sifresini tasiyan credential (Kind: Username with password).',
             credentialType: 'com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl',
             required: true
         )
         credentials(
             name: 'INNOVA_ODI_DB_CREDENTIAL_ID',
-            defaultValue: 'oracle-ddl-sync-innova-odi-db',
+            defaultValue: 'gpu-oracle-ddl-sync-innova-odi-db',
             description: 'Ikinci Oracle semasinin kullanici/sifresini tasiyan credential (Kind: Username with password).',
             credentialType: 'com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl',
             required: true
@@ -69,7 +69,7 @@ pipeline {
         )
         credentials(
             name: 'NOTIFY_TO_CREDENTIAL_ID',
-            defaultValue: 'oracle-ddl-sync-notify-to',
+            defaultValue: 'gpu-oracle-ddl-sync-notify-to',
             description: 'Build sonuc mailinin gonderilecegi adres(ler)i tasiyan credential (Kind: Secret text). Icerik virgul (,) veya noktali virgul (;) ile ayrilmis adres listesi olmalidir. Listede gormuyorsaniz once Jenkins > Credentials altinda olusturun.',
             credentialType: 'org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl',
             required: true
