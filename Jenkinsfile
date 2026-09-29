@@ -67,10 +67,12 @@ pipeline {
             defaultValue: 'oracle-db-ddl-sync/config/example.toml',
             description: 'oracle-db-ddl-sync CLI icin config dosyasi yolu (checkout workspace koku baz alinir). Farkli sema/dizin duzeni icin kendi config dosyanizi ekleyip yolunu buraya yazin.'
         )
-        string(
-            name: 'NOTIFY_TO',
-            defaultValue: 'mkaracan@innova.com.tr',
-            description: 'Build sonuc mailinin gonderilecegi adres(ler), virgulle ayrilabilir. Ekip/ortam basina degistirilir.'
+        credentials(
+            name: 'NOTIFY_TO_CREDENTIAL_ID',
+            defaultValue: 'oracle-ddl-sync-notify-to',
+            description: 'Build sonuc mailinin gonderilecegi adres(ler)i tasiyan credential (Kind: Secret text). Icerik virgul (,) veya noktali virgul (;) ile ayrilmis adres listesi olmalidir. Listede gormuyorsaniz once Jenkins > Credentials altinda olusturun.',
+            credentialType: 'org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl',
+            required: true
         )
     }
 
@@ -899,7 +901,7 @@ html, body { margin:0 !important; padding:0 !important; width:100% !important; }
 
                     <!-- ALT BILGI -->
                     <tr>
-                        <td align="left" bgcolor="#FFFFFF" class="content-pad footer-pad" style="padding:17px 32px; border-top:1px solid #DDE3E9; background-color:#FFFFFF; color:#637184; font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:20px; text-align:left;">Bu bildirim oracle-db-ddl-sync Jenkins pipeline'i tarafindan otomatik olarak olusturulmustur. Test asamasinda yalniz ${htmlEscape(params.NOTIFY_TO)} adresine gonderilir.</td>
+                        <td align="left" bgcolor="#FFFFFF" class="content-pad footer-pad" style="padding:17px 32px; border-top:1px solid #DDE3E9; background-color:#FFFFFF; color:#637184; font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:20px; text-align:left;">Bu bildirim oracle-db-ddl-sync Jenkins pipeline'i tarafindan otomatik olarak olusturulmustur. Alici listesi '${htmlEscape(params.NOTIFY_TO_CREDENTIAL_ID)}' credential'i ile yonetilir.</td>
                     </tr>
                             </table>
                         </td>
@@ -915,12 +917,32 @@ html, body { margin:0 !important; padding:0 !important; width:100% !important; }
 
                 """
 
-                emailext(
-                    to: "${params.NOTIFY_TO}",
-                    subject: emailSubject,
-                    body: emailBody,
-                    mimeType: 'text/html; charset=UTF-8'
-                )
+                // Alici listesi bir credential'da tutulur (mail listesi de
+                // erisim/dagitim bilgisi sayilir); withCredentials disinda
+                // hicbir noktada params/env icinde acik durmaz.
+                withCredentials([
+                    string(
+                        credentialsId: "${params.NOTIFY_TO_CREDENTIAL_ID}",
+                        variable: 'NOTIFY_TO_RAW'
+                    )
+                ]) {
+                    // emailext virgulle ayrilmis adres listesi bekler;
+                    // credential icinde "a@x.com;b@x.com" gibi noktali
+                    // virgulle yazilmasina da izin vermek icin donusturuluyor.
+                    def recipients =
+                        env.NOTIFY_TO_RAW
+                            .split('[;,]')
+                            .collect { it.trim() }
+                            .findAll { it }
+                            .join(',')
+
+                    emailext(
+                        to: recipients,
+                        subject: emailSubject,
+                        body: emailBody,
+                        mimeType: 'text/html; charset=UTF-8'
+                    )
+                }
             }
         }
     }
