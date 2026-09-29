@@ -71,6 +71,54 @@ def test_no_change_returns_no_change_and_creates_no_new_commit(repo_pair):
 
     assert result == "NO_CHANGE"
     assert _rev_parse(checkout) == before
+    assert (checkout / git_sync.STATUS_FILE).read_text(encoding="utf-8") == ""
+    assert (checkout / git_sync.NUMSTAT_FILE).read_text(encoding="utf-8") == ""
+    assert (checkout / git_sync.PUSH_STATUS_FILE).read_text(encoding="utf-8").strip() == "NO_CHANGE"
+    assert (checkout / git_sync.COMMIT_FILE).read_text(encoding="utf-8").strip() == before
+
+
+def test_pushed_writes_status_numstat_commit_and_success_report_files(repo_pair):
+    remote, checkout, branch = repo_pair
+    (checkout / "gpu_user" / "Tables").mkdir(parents=True)
+    (checkout / "gpu_user" / "Tables" / "T.sql").write_text(
+        "CREATE TABLE T (\r\n    ID NUMBER\r\n);\r\n", encoding="utf-8"
+    )
+
+    sync(checkout, _git_config(remote, branch), ["gpu_user"])
+
+    status_text = (checkout / git_sync.STATUS_FILE).read_text(encoding="utf-8")
+    assert "A\tgpu_user/Tables/T.sql" in status_text
+
+    numstat_text = (checkout / git_sync.NUMSTAT_FILE).read_text(encoding="utf-8")
+    assert "gpu_user/Tables/T.sql" in numstat_text
+
+    assert (checkout / git_sync.PUSH_STATUS_FILE).read_text(encoding="utf-8").strip() == "SUCCESS"
+
+    commit_hash = (checkout / git_sync.COMMIT_FILE).read_text(encoding="utf-8").strip()
+    assert commit_hash == _rev_parse(checkout)
+
+
+def test_failed_push_still_writes_failure_status_before_raising(repo_pair, monkeypatch):
+    remote, checkout, branch = repo_pair
+    (checkout / "gpu_user").mkdir()
+    (checkout / "gpu_user" / "T.sql").write_text("x\r\n", encoding="utf-8")
+
+    real_run_fn = git_sync._run
+
+    def push_fails(cmd, cwd, env):
+        if "push" in cmd:
+            raise GitSyncError("simulated push failure")
+        return real_run_fn(cmd, cwd, env)
+
+    monkeypatch.setattr(git_sync, "_run", push_fails)
+
+    with pytest.raises(GitSyncError, match="simulated push failure"):
+        sync(checkout, _git_config(remote, branch), ["gpu_user"])
+
+    assert (checkout / git_sync.PUSH_STATUS_FILE).read_text(encoding="utf-8").strip() == "FAILURE"
+    # A local commit still exists even though the push failed -- the commit
+    # file must reflect that real local commit, not be left stale/missing.
+    assert (checkout / git_sync.COMMIT_FILE).read_text(encoding="utf-8").strip() == _rev_parse(checkout)
 
 
 def test_new_file_in_scoped_path_is_committed_and_pushed_to_the_remote(repo_pair):

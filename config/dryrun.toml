@@ -1,0 +1,24 @@
+# Bir kerelik gercek-DB dry-run testi icin config.
+# gpu-db'ye degil, tamamen ayri/private gpu-db-ddl-sync-dryrun reposuna yazar.
+
+[oracle]
+dsn_env = "ORACLE_DSN"
+
+[[oracle.schemas]]
+name = "GPU_USER"
+output_dir = "gpu_user"
+user_env = "GPU_USER_DB_USER"
+password_env = "GPU_USER_DB_PASSWORD"
+
+[[oracle.schemas]]
+name = "INNOVA_ODI"
+output_dir = "innova_odi"
+user_env = "INNOVA_ODI_DB_USER"
+password_env = "INNOVA_ODI_DB_PASSWORD"
+
+[git]
+repo_url_env = "DRYRUN_GIT_REPO_URL"
+branch = "main"
+username_env = "DRYRUN_GIT_USERNAME"
+password_env = "DRYRUN_GIT_PASSWORD"
+commit_message = "Dry-run: real Oracle DDL extraction test"

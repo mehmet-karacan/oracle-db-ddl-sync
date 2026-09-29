@@ -81,6 +81,17 @@ def _verify_remote_matches_config(repo_root: Path, expected_url: str, env: dict[
         )
 
 
+# Report files written into repo_root, mirroring the reporting files the
+# original DB Sync Jenkinsfile wrote into its own workspace, so a Jenkinsfile
+# post{} block can build the same kind of change-summary email without
+# reimplementing git diff parsing. Namespaced so they can never collide with
+# the original job's own .db_sync_*.tsv files if both ever share a workspace.
+STATUS_FILE = ".oracle_ddl_sync_status.tsv"
+NUMSTAT_FILE = ".oracle_ddl_sync_numstat.tsv"
+PUSH_STATUS_FILE = ".oracle_ddl_sync_push_status.txt"
+COMMIT_FILE = ".oracle_ddl_sync_commit.txt"
+
+
 def sync(repo_root: Path, git_config: GitConfig, scoped_paths: list[str]) -> str:
     """Stage scoped_paths, commit if there is a diff, and push.
 
@@ -88,6 +99,11 @@ def sync(repo_root: Path, git_config: GitConfig, scoped_paths: list[str]) -> str
     Caller must have already made repo_root a checkout of git_config.repo_url
     on git_config.branch, with scoped_paths already existing on disk (even
     if empty of tracked content) -- see writer.write_objects.
+
+    As a side effect, writes STATUS_FILE/NUMSTAT_FILE/PUSH_STATUS_FILE/
+    COMMIT_FILE into repo_root (never inside scoped_paths, so they are never
+    committed) for a caller (e.g. a Jenkinsfile post{} block) to build a
+    change-summary report from, without shelling back out to git itself.
     """
     if not git_config.enabled:
         raise GitSyncError("git sync requested but repo_url/username/password not configured")
@@ -112,15 +128,35 @@ def sync(repo_root: Path, git_config: GitConfig, scoped_paths: list[str]) -> str
             env=env,
         )
         if diff.returncode == 0:
+            (repo_root / STATUS_FILE).write_text("", encoding="utf-8")
+            (repo_root / NUMSTAT_FILE).write_text("", encoding="utf-8")
+            (repo_root / PUSH_STATUS_FILE).write_text("NO_CHANGE\n", encoding="utf-8")
+            head = _run(["git", "rev-parse", "HEAD"], repo_root, env).stdout
+            (repo_root / COMMIT_FILE).write_text(head, encoding="utf-8")
             return "NO_CHANGE"
 
-        _run(["git", "commit", "-m", git_config.commit_message], repo_root, env)
-        _run(
-            ["git", "-c", "credential.helper=", "push", "origin",
-             f"HEAD:refs/heads/{git_config.branch}"],
-            repo_root,
-            env,
+        status = _run(
+            ["git", "diff", "--cached", "--no-renames", "--name-status"], repo_root, env
         )
+        (repo_root / STATUS_FILE).write_text(status.stdout, encoding="utf-8")
+        numstat = _run(["git", "diff", "--cached", "--no-renames", "--numstat"], repo_root, env)
+        (repo_root / NUMSTAT_FILE).write_text(numstat.stdout, encoding="utf-8")
+
+        _run(["git", "commit", "-m", git_config.commit_message], repo_root, env)
+        commit_hash = _run(["git", "rev-parse", "HEAD"], repo_root, env).stdout
+        (repo_root / COMMIT_FILE).write_text(commit_hash, encoding="utf-8")
+
+        try:
+            _run(
+                ["git", "-c", "credential.helper=", "push", "origin",
+                 f"HEAD:refs/heads/{git_config.branch}"],
+                repo_root,
+                env,
+            )
+        except GitSyncError:
+            (repo_root / PUSH_STATUS_FILE).write_text("FAILURE\n", encoding="utf-8")
+            raise
+        (repo_root / PUSH_STATUS_FILE).write_text("SUCCESS\n", encoding="utf-8")
         return "PUSHED"
     finally:
         askpass.unlink(missing_ok=True)
