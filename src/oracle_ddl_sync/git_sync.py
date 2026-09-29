@@ -50,12 +50,31 @@ def _make_askpass_script(username: str, password: str) -> Path:
     return path
 
 
+def _verify_remote_matches_config(repo_root: Path, expected_url: str, env: dict[str, str]) -> None:
+    """Refuses to push if repo_root's origin isn't the configured repo_url.
+
+    Without this check, a misconfigured --repo-root (pointing at some other
+    local git checkout) would silently push DDL into whatever repository
+    that checkout's origin happens to be, since the push itself only ever
+    references the "origin" remote name, never git_config.repo_url directly.
+    """
+    result = _run(["git", "remote", "get-url", "origin"], repo_root, env)
+    actual_url = result.stdout.strip()
+    if actual_url != expected_url:
+        raise GitSyncError(
+            f"repo_root's origin ({actual_url!r}) does not match the configured "
+            f"repo_url ({expected_url!r}); refusing to push DDL into what may be "
+            "the wrong repository"
+        )
+
+
 def sync(repo_root: Path, git_config: GitConfig, scoped_paths: list[str]) -> str:
     """Stage scoped_paths, commit if there is a diff, and push.
 
     Returns "NO_CHANGE" or "PUSHED". Raises GitSyncError on failure.
     Caller must have already made repo_root a checkout of git_config.repo_url
-    on git_config.branch.
+    on git_config.branch, with scoped_paths already existing on disk (even
+    if empty of tracked content) -- see writer.write_objects.
     """
     if not git_config.enabled:
         raise GitSyncError("git sync requested but repo_url/username/password not configured")
@@ -67,6 +86,7 @@ def sync(repo_root: Path, git_config: GitConfig, scoped_paths: list[str]) -> str
         "GIT_TERMINAL_PROMPT": "0",
     }
     try:
+        _verify_remote_matches_config(repo_root, git_config.repo_url, env)
         _run(["git", "add", "-A", *scoped_paths], repo_root, env)
 
         diff = subprocess.run(

@@ -155,6 +155,32 @@ def test_written_set_contains_exactly_the_files_actually_on_disk(tmp_path: Path)
     assert written == on_disk
 
 
+def test_schema_root_folder_is_created_even_with_zero_objects(tmp_path: Path):
+    write_objects(tmp_path, "gpu_user", [])
+
+    assert (tmp_path / "gpu_user").is_dir()
+
+
+def test_empty_schema_leaves_a_visible_marker_since_git_ignores_empty_dirs(tmp_path: Path):
+    written = write_objects(tmp_path, "gpu_user", [])
+
+    marker = tmp_path / "gpu_user" / "_NO_OBJECTS_EXTRACTED.txt"
+    assert marker in written
+    assert marker.exists()
+    assert marker.stat().st_size > 0
+
+
+def test_marker_is_removed_once_the_schema_has_real_objects_again(tmp_path: Path):
+    write_objects(tmp_path, "gpu_user", [])
+    marker = tmp_path / "gpu_user" / "_NO_OBJECTS_EXTRACTED.txt"
+    assert marker.exists()
+
+    write_objects(tmp_path, "gpu_user", [DdlObject("GPU_USER", "TABLE", "T", "CREATE TABLE T (ID NUMBER);")])
+
+    assert not marker.exists()
+    assert (tmp_path / "gpu_user" / "Tables" / "T.sql").exists()
+
+
 def test_unknown_object_type_fails_loudly_instead_of_being_silently_dropped(tmp_path: Path):
     import pytest
 

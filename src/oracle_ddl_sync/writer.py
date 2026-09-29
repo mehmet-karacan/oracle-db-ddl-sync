@@ -69,9 +69,31 @@ def _to_crlf_bytes(text: str) -> bytes:
 
 
 def write_objects(root: Path, output_dir: str, objects: list[DdlObject]) -> set[Path]:
-    """Write objects under root/output_dir. Returns the set of files written."""
+    """Write objects under root/output_dir. Returns the set of files written.
+
+    The schema root folder (root/output_dir) is always created, even when
+    `objects` is empty. Otherwise a schema that genuinely has zero
+    extractable objects would leave no trace on disk at all, indistinguishable
+    from the job never having run for that schema in the first place.
+    """
     base = root / output_dir
+    base.mkdir(parents=True, exist_ok=True)
     written: set[Path] = set()
+
+    marker = base / "_NO_OBJECTS_EXTRACTED.txt"
+    if not objects:
+        # Git does not track empty directories, so with zero objects the
+        # mkdir above alone would leave no trace in the repo -- an empty
+        # schema and a job that silently never ran for it would look
+        # identical. This marker makes "ran, found nothing" visible.
+        marker.write_text(
+            "No extractable DDL objects were found for this schema on this "
+            "run. This file exists only so that fact is visible in git "
+            "history instead of the schema folder simply not appearing.\n",
+            encoding="utf-8",
+        )
+        return {marker}
+    marker.unlink(missing_ok=True)  # schema is no longer empty; drop our own marker
 
     specs_by_group: dict[str, dict[str, str]] = {group: {} for group in _PAIRED_GROUPS}
     bodies_by_group: dict[str, dict[str, str]] = {group: {} for group in _PAIRED_GROUPS}
