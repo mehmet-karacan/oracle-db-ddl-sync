@@ -1,33 +1,38 @@
 # oracle-db-ddl-sync
 
-Oracle sema DDL'ini `DBMS_METADATA.GET_DDL` ile dogrudan network baglantisi
-uzerinden ceker, `gpu-db` reposunun beklenen dizin yapisina yazar ve
-(git credential'lari taniмliysa) commit + push eder.
+Oracle şema DDL'ini `DBMS_METADATA.GET_DDL` ile doğrudan ağ bağlantısı
+üzerinden çeker, `gpu-db` reposunun beklediği klasör yapısına yazar ve
+(git bilgileri tanımlıysa) commit + push eder.
 
-Mevcut `gpu-db` Jenkins pipeline'indaki SSH + uzak shell script yaklasiminin
-yerine gecer: artik Oracle host'una SSH ile baglanip script calistirmaya
-gerek yok, bu paket dogrudan Oracle'a baglanip DDL'i cikartir.
+Mevcut `gpu-db` Jenkins pipeline'ındaki "Oracle sunucusuna SSH ile bağlanıp
+uzak script çalıştır" yaklaşımının yerine geçer: artık host'a SSH ile
+bağlanıp script koşturmaya gerek yok, bu paket doğrudan Oracle'a bağlanıp
+DDL'i kendisi çıkarır.
 
 **Proje sahibi:** Mehmet Karacan (karacan.mehmet@hotmail.com)
-**Olusturulma tarihi:** 29 Eylul 2026
+**Oluşturulma tarihi:** 29 Eylül 2026
 
 ## Kapsam
 
-- Kaynak: `GPU_USER` ve `INNOVA_ODI` semalari (Oracle, `CT_GPU_TESTDB`)
-- Hedef: `gpu-db` reposu, `gpu_user/` ve `innova_odi/` dizinleri
-- Cikan nesne tipleri: TABLE, SEQUENCE, VIEW, INDEX, TRIGGER, PROCEDURE,
-  FUNCTION, SYNONYM, MATERIALIZED VIEW, MATERIALIZED VIEW LOG, PACKAGE
-  (spec+body), TYPE (spec+body), COMMENT (tablo/view/mview), GRANT
-  (nesne uzerindeki yetkiler)
-- Bilerek disarida birakilanlar: USER, ROLE, PROFILE, TABLESPACE, DB LINK,
-  scheduler JOB/PROGRAM/CHAIN, DIRECTORY, AUDIT POLICY -- bunlar sema DDL'i
-  degil, instance-genelinde veya secret tasiyabilecek metadata
-- Oracle'in kendi urettigi sistem nesneleri filtrelenir: `BIN$...`
-  (recycle bin), `ISEQ$$_...` (identity sequence), `MLOG$_...`/`RUPD$_...`
-  (mview log storage), `SYS_IOT_OVER_...`, `SYS_IL...`, `SYS_FBA_HIST_...`,
-  `SYS_TEMP_FBT`
+- **Kaynak:** `GPU_USER` ve `INNOVA_ODI` şemaları (Oracle, `CT_GPU_TESTDB`)
+- **Hedef:** `gpu-db` reposu, `gpu_user/` ve `innova_odi/` klasörleri
+- **Çekilen nesne tipleri:** Tablo, Sequence, View, Index, Trigger,
+  Procedure, Function, Synonym, Materialized View, Materialized View Log,
+  Package (spec+body), Type (spec+body), Comment (tablo/view/mview
+  yorumları), Grant (nesne üzerindeki yetkiler)
+- **Bilerek dışarıda bırakılanlar:** User, Role, Profile, Tablespace,
+  DB Link, scheduler Job/Program/Chain, Directory, Audit Policy — bunlar
+  şemanın DDL'i değil, instance genelini ilgilendiren veya şifre/secret
+  taşıyabilecek metadata
+- **Otomatik filtrelenen sistem nesneleri:** `BIN$...` (recycle bin),
+  `ISEQ$$_...` (identity sequence), `MLOG$_...` / `RUPD$_...` (materialized
+  view log'un kendi saklama tablosu), `SYS_IOT_OVER_...`, `SYS_IL...`,
+  `SYS_FBA_HIST_...`, `SYS_TEMP_FBT` — bunlar Oracle'ın kendi ürettiği
+  nesneler, gerçek uygulama DDL'i değil
 
-### Dizin yapisi (her sema icin `<output_dir>/` altinda)
+### Klasör yapısı
+
+Her şema için `<output_dir>/` altında:
 
 ```text
 Tables/<ad>.sql
@@ -40,17 +45,18 @@ Functions/<ad>.sql
 Synonyms/<ad>.sql
 MaterializedViews/<ad>.sql
 MaterializedViewLogs/<ad>.sql
-Comments/<ad>.sql              # COMMENT ON TABLE/COLUMN, VIEW veya MVIEW
-Grants/<ad>.sql                # OBJECT_GRANT dependent DDL
+Comments/<ad>.sql              # COMMENT ON TABLE/COLUMN, VIEW ya da MVIEW
+Grants/<ad>.sql                # nesne üzerindeki yetkiler
 Packages/<ad>.sql              # spec + body TEK dosyada birlikte
 Types/<ad>.sql                 # spec + body TEK dosyada birlikte
-_NO_OBJECTS_EXTRACTED.txt      # sadece sema gercekten bombossa olusur
+_NO_OBJECTS_EXTRACTED.txt      # sadece şema gerçekten bomboşsa oluşur
 ```
 
-Not: Oracle'da TABLE/VIEW/SEQUENCE/SYNONYM isim alani ile
-PROCEDURE/FUNCTION/PACKAGE/TYPE isim alani ayridir; ayni ada sahip iki farkli
-nesne `Grants/<ad>.sql` gibi ayni dosyaya dusebilir. Bu durumda dosya
-uzerine yazilmaz, icerikler birlestirilir.
+> **Not:** Oracle'da tablo/view/sequence/synonym isim alanı ile
+> procedure/function/package/type isim alanı birbirinden ayrıdır; aynı ada
+> sahip iki farklı nesne (örneğin bir tablo ve bir prosedür) `Grants/<ad>.sql`
+> gibi aynı dosyaya düşebilir. Bu durumda dosyanın üzerine yazılmaz,
+> içerikler tek dosyada birleştirilir.
 
 ## Kurulum
 
@@ -59,10 +65,10 @@ python3 -m venv .venv
 .venv/bin/pip install -e .
 ```
 
-## Calistirma
+## Çalıştırma
 
-Config dosyasi (`config/example.toml`) hicbir secret icermez; her deger bir
-environment variable adi tasir, gercek deger o env variable'dan okunur.
+`config/example.toml` içinde hiçbir şifre/secret bulunmaz; her alan gerçek
+değerin okunacağı bir environment variable adını taşır.
 
 ```bash
 export ORACLE_DSN="10.10.10.31:1521/CT_GPU_TESTDB"
@@ -73,8 +79,8 @@ export GIT_REPO_URL="..." GIT_USERNAME="..." GIT_PASSWORD="..."
 oracle-db-ddl-sync --config config/example.toml --repo-root /path/to/gpu-db-checkout
 ```
 
-Git bilgileri (`GIT_REPO_URL`/`GIT_USERNAME`/`GIT_PASSWORD`) tanimli degilse
-dosyalar sadece yerel checkout'a yazilir, commit/push atlanir.
+`GIT_REPO_URL` / `GIT_USERNAME` / `GIT_PASSWORD` tanımlı değilse dosyalar
+sadece yerel checkout'a yazılır, commit/push adımı hiç çalışmaz.
 
 ## Testler
 
@@ -83,28 +89,28 @@ dosyalar sadece yerel checkout'a yazilir, commit/push atlanir.
 .venv/bin/python -m pytest -v
 ```
 
-Gercek Oracle veya gercek Bitbucket/GitHub erisimi gerekmez: `oracledb`
-bagimliligi test icin sahte (fake) bir surumle degistirilir
-(`tests/conftest.py`), git testleri ise gercek yerel git ile calisir
-(gecici bare remote + checkout, `tests/test_git_sync.py`).
+Gerçek Oracle'a ya da gerçek Bitbucket/GitHub'a bağlanmaya gerek yok:
+`oracledb` bağımlılığı test sırasında sahte (fake) bir sürümle değiştirilir
+(`tests/conftest.py`), git testleri ise gerçek yerel git ile çalışır
+(geçici bir "bare" remote + checkout kullanılır, bkz. `tests/test_git_sync.py`).
 
-| Dosya | Kapsam |
+| Dosya | Neyi test eder |
 |---|---|
-| `tests/test_config.py` | TOML + env variable yukleme, eksik/bos credential hatalari |
-| `tests/test_oracle_client.py` | Her nesne tipi, sistem nesnesi filtreleme, comment/grant kurallari |
-| `tests/test_writer.py` | Dosya/klasor yerlesimi, CRLF, bos sema, isim catismasi |
-| `tests/test_git_sync.py` | Gercek git ile commit/push, credential sizintisi, push reddi |
-| `tests/test_cli.py` | `run()`/`main()` orkestrasyonu, hata durumunda temiz cikis |
-| `tests/test_end_to_end_simulation.py` | Uctan uca gercekci bir sema simulasyonu |
+| `tests/test_config.py` | TOML + environment variable yükleme, eksik/boş credential hataları |
+| `tests/test_oracle_client.py` | Her nesne tipi, sistem nesnesi filtreleme, comment/grant kuralları |
+| `tests/test_writer.py` | Dosya/klasör yerleşimi, satır sonu (CRLF), boş şema, isim çakışması |
+| `tests/test_git_sync.py` | Gerçek git ile commit/push, credential sızıntısı, push reddi |
+| `tests/test_cli.py` | `run()`/`main()` akışı, hata durumunda temiz çıkış |
+| `tests/test_end_to_end_simulation.py` | Uçtan uca gerçekçi bir şema simülasyonu |
 
 ## Jenkins
 
-`Jenkinsfile`, gercek Jenkins credential ID'leriyle (Oracle DSN, sema
-kullanicilari, Bitbucket token) calisacak sekilde hazirlanmistir. Detaylar
-icin dosyanin kendisine bakin.
+`Jenkinsfile`, gerçek Jenkins credential ID'leriyle (Oracle DSN, şema
+kullanıcıları, Bitbucket token) çalışacak şekilde hazırlanmıştır. Detaylar
+için dosyanın kendisine bakılabilir.
 
-## Guvenlik notlari
+## Güvenlik notları
 
-- Gercek DB baglanti bilgileri hicbir zaman bu repoya commit edilmez;
-  yerel gelistirme icin `.env.local` kullanilir ve `.gitignore` ile korunur.
-- Bu repo private'tir.
+- Gerçek veritabanı bağlantı bilgileri bu repoya asla commit edilmez;
+  yerel geliştirme için `.env.local` kullanılır ve `.gitignore` ile korunur.
+- Bu repo private'tır.
