@@ -1,15 +1,15 @@
-// oracle-db-ddl-sync: gpu-db icin DDL export + push job.
-// Eski Jenkinsfile'daki SSH+remote-script yaklasimini degistirir:
-// artik Oracle'a network uzerinden dogrudan baglanip DBMS_METADATA.GET_DDL
-// cagiran bir Python paketi calisir; sonuc gpu-db checkout'una yazilir ve
-// (credential'lar tanimliysa) push edilir.
+// oracle-db-ddl-sync: gpu-db için DDL export + push job.
+// Eski Jenkinsfile'daki SSH+remote-script yaklaşımını değiştirir:
+// artık Oracle'a network üzerinden doğrudan bağlanıp DBMS_METADATA.GET_DDL
+// çağıran bir Python paketi çalışır; sonuç gpu-db checkout'una yazılır ve
+// (credential'lar tanımlıysa) push edilir.
 //
-// Baska bir ekip bu Jenkinsfile'i degistirmeden yeniden kullanabilir: kendi
-// hedef git reposunda yazma yetkisi olan bir Bitbucket kullanicisi ve kendi
-// Oracle DB erisimleri icin Jenkins > Credentials altinda uygun turde
-// (asagidaki *_CREDENTIAL_ID parametrelerinde belirtilen Kind ile ayni)
-// credential olusturur; build baslatirken bu parametreler birer dropdown
-// olarak gorunur, kendi credential'larini secer. Kod degismez.
+// Başka bir ekip bu Jenkinsfile'ı değiştirmeden yeniden kullanabilir: kendi
+// hedef git reposunda yazma yetkisi olan bir Bitbucket kullanıcısı ve kendi
+// Oracle DB erişimleri için Jenkins > Credentials altında uygun türde
+// (aşağıdaki *_CREDENTIAL_ID parametrelerinde belirtilen Kind ile aynı)
+// credential oluşturur; build başlatırken bu parametreler birer dropdown
+// olarak görünür, kendi credential'larını seçer. Kod değişmez.
 
 pipeline {
     agent any
@@ -22,55 +22,55 @@ pipeline {
         string(
             name: 'GIT_REPO_NAME',
             defaultValue: 'gpu-db',
-            description: 'Hedef DDL reposunun goruntulenen adi (yalniz build raporu/mail icin kullanilir).'
+            description: 'Hedef DDL reposunun görüntülenen adı (yalnız build raporu/mail için kullanılır).'
         )
         string(
             name: 'GIT_BRANCH',
             defaultValue: 'master',
-            description: 'DDL degisikliklerinin push edilecegi hedef branch.'
+            description: 'DDL değişikliklerinin push edileceği hedef branch.'
         )
         string(
             name: 'GIT_REPO_URL',
             defaultValue: 'https://tlcbitbucket.innova.com.tr/scm/skyrsm/gpu-db.git',
-            description: 'DDL dosyalarinin yazilacagi ve push edilecegi git reposunun URL\'i.'
+            description: 'DDL dosyalarının yazılacağı ve push edileceği git reposunun URL\'i.'
         )
         credentials(
             name: 'BITBUCKET_CREDENTIAL_ID',
             defaultValue: 'gpu-db-http-oracle-ddl-sync',
-            description: 'GIT_REPO_URL icin okuma+yazma yetkili credential. Listede gormuyorsaniz once Jenkins > Credentials altinda (Kind: Username with password) olusturun.',
+            description: 'GIT_REPO_URL için okuma+yazma yetkili credential. Listede görmüyorsanız önce Jenkins > Credentials altında (Kind: Username with password) oluşturun.',
             credentialType: 'com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl',
             required: true
         )
         credentials(
             name: 'ORACLE_DSN_CREDENTIAL_ID',
             defaultValue: 'gpu-oracle-ddl-sync-dsn',
-            description: 'Oracle baglanti bilgisini (host:port/service_name) tasiyan credential. Listede gormuyorsaniz once Jenkins > Credentials altinda (Kind: Secret text) olusturun.',
+            description: 'Oracle bağlantı bilgisini (host:port/service_name) taşıyan credential. Listede görmüyorsanız önce Jenkins > Credentials altında (Kind: Secret text) oluşturun.',
             credentialType: 'org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl',
             required: true
         )
         credentials(
             name: 'GPU_USER_DB_CREDENTIAL_ID',
             defaultValue: 'gpu-oracle-ddl-sync-gpu-user-db',
-            description: 'Birinci Oracle semasinin kullanici/sifresini tasiyan credential (Kind: Username with password).',
+            description: 'Birinci Oracle şemasının kullanıcı/şifresini taşıyan credential (Kind: Username with password).',
             credentialType: 'com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl',
             required: true
         )
         credentials(
             name: 'INNOVA_ODI_DB_CREDENTIAL_ID',
             defaultValue: 'gpu-oracle-ddl-sync-innova-odi-db',
-            description: 'Ikinci Oracle semasinin kullanici/sifresini tasiyan credential (Kind: Username with password).',
+            description: 'İkinci Oracle şemasının kullanıcı/şifresini taşıyan credential (Kind: Username with password).',
             credentialType: 'com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl',
             required: true
         )
         string(
             name: 'CONFIG_PATH',
             defaultValue: 'oracle-db-ddl-sync/config/example.toml',
-            description: 'oracle-db-ddl-sync CLI icin config dosyasi yolu (checkout workspace koku baz alinir). Farkli sema/dizin duzeni icin kendi config dosyanizi ekleyip yolunu buraya yazin.'
+            description: 'oracle-db-ddl-sync CLI için config dosyası yolu (checkout workspace kökü baz alınır). Farklı şema/dizin düzeni için kendi config dosyanızı ekleyip yolunu buraya yazın.'
         )
         credentials(
             name: 'NOTIFY_TO_CREDENTIAL_ID',
             defaultValue: 'gpu-oracle-ddl-sync-notify-to',
-            description: 'Build sonuc mailinin gonderilecegi adres(ler)i tasiyan credential (Kind: Secret text). Icerik virgul (,) veya noktali virgul (;) ile ayrilmis adres listesi olmalidir. Listede gormuyorsaniz once Jenkins > Credentials altinda olusturun.',
+            description: 'Build sonuç mailinin gönderileceği adres(ler)i taşıyan credential (Kind: Secret text). İçerik virgül (,) veya noktalı virgül (;) ile ayrılmış adres listesi olmalıdır. Listede görmüyorsanız önce Jenkins > Credentials altında oluşturun.',
             credentialType: 'org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl',
             required: true
         )
@@ -186,7 +186,7 @@ pipeline {
                 def shortCommitHash = "-"
                 def gitUser = "-"
                 def pushStatus =
-                    "Push asamasina ulasilamadi."
+                    "Push aşamasına ulaşılamadı."
 
                 if (fileExists('gpu-db/.oracle_ddl_sync_git_user.txt')) {
                     gitUser =
@@ -213,23 +213,23 @@ pipeline {
                     if (pushResult == 'SUCCESS') {
 
                         pushStatus =
-                            "Degisiklikler Bitbucket'a basariyla gonderildi."
+                            "Değişiklikler Bitbucket'a başarıyla gönderildi."
 
                     } else if (pushResult == 'NO_CHANGE') {
 
                         pushStatus =
-                            "Degisiklik bulunmadi. Push islemi yapilmadi."
+                            "Değişiklik bulunmadı. Push işlemi yapılmadı."
 
                     } else if (pushResult == 'FAILURE') {
 
                         pushStatus =
-                            "Bitbucket push islemi tamamlanamadi."
+                            "Bitbucket push işlemi tamamlanamadı."
                     }
                 }
 
                 /*
                  * ============================================================
-                 * DB DEGISIKLIKLERINI HAZIRLA
+                 * DB DEĞİŞİKLİKLERİNİ HAZIRLA
                  * ============================================================
                  *
                  * Git:
@@ -239,10 +239,10 @@ pipeline {
                  *
                  * Mail:
                  * E = Eklendi
-                 * D = Degistirildi
+                 * D = Değiştirildi
                  * S = Silindi
                  *
-                 * Siralama:
+                 * Sıralama:
                  * E -> D -> S
                  */
 
@@ -443,7 +443,7 @@ pipeline {
                                     line-height: 20px;
                                     text-align: center;
                                 ">
-                                DB degisiklik analizi tamamlanamadi.
+                                DB değişiklik analizi tamamlanamadı.
                             </td>
                         </tr>
                     """
@@ -462,7 +462,7 @@ pipeline {
                                     line-height: 20px;
                                     text-align: center;
                                 ">
-                                GPU_USER ve INNOVA_ODI semalarinda degisiklik bulunmadi.
+                                GPU_USER ve INNOVA_ODI şemalarında değişiklik bulunmadı.
                             </td>
                         </tr>
                     """
@@ -474,7 +474,7 @@ pipeline {
                         def badgeBackground = "#FFF5E0"
                         def badgeColor = "#865E14"
                         def badgeBorder = "#EAD8AB"
-                        def statusTitle = "Degistirildi"
+                        def statusTitle = "Değiştirildi"
 
                         if (change.status == "E") {
 
@@ -528,22 +528,22 @@ pipeline {
                 def statusBorder = "#DEE2E6"
 
                 if (buildResult == 'SUCCESS') {
-                    resultText = "Basarili"
+                    resultText = "Başarılı"
                     statusBackground = "#EAF7EF"
                     statusColor = "#216E39"
                     statusBorder = "#B7DFC5"
                 } else if (buildResult == 'FAILURE') {
-                    resultText = "Basarisiz"
+                    resultText = "Başarısız"
                     statusBackground = "#FDECEC"
                     statusColor = "#A12B2B"
                     statusBorder = "#F2C1C1"
                 } else if (buildResult == 'UNSTABLE') {
-                    resultText = "Kararsiz"
+                    resultText = "Kararsız"
                     statusBackground = "#FFF7E6"
                     statusColor = "#8A5A00"
                     statusBorder = "#F1D39A"
                 } else if (buildResult == 'ABORTED') {
-                    resultText = "Iptal Edildi"
+                    resultText = "İptal Edildi"
                 }
 
                 def changedFileDisplay =
@@ -555,16 +555,16 @@ pipeline {
                 def changeSummaryStatus = ""
 
                 if (!changeDataAvailable) {
-                    changeSummaryTitle = "DB degisiklik analizi tamamlanamadi"
-                    changeSummaryStatus = "Dosya degisiklik bilgisi olusturulamadi."
+                    changeSummaryTitle = "DB değişiklik analizi tamamlanamadı"
+                    changeSummaryStatus = "Dosya değişiklik bilgisi oluşturulamadı."
                 } else if (changes.isEmpty()) {
-                    changeSummaryTitle = "Degisiklik bulunmadi"
-                    changeSummaryStatus = "0 eklendi - 0 degistirildi - 0 silindi"
+                    changeSummaryTitle = "Değişiklik bulunmadı"
+                    changeSummaryStatus = "0 eklendi - 0 değiştirildi - 0 silindi"
                 } else {
-                    changeSummaryTitle = "${formatNumber(totalFiles)} dosya degisti"
+                    changeSummaryTitle = "${formatNumber(totalFiles)} dosya değişti"
                     changeSummaryStatus =
                         "${formatNumber(addedFiles)} eklendi - " +
-                        "${formatNumber(modifiedFiles)} degistirildi - " +
+                        "${formatNumber(modifiedFiles)} değiştirildi - " +
                         "${formatNumber(deletedFiles)} silindi"
                 }
 
@@ -710,7 +710,7 @@ html, body { margin:0 !important; padding:0 !important; width:100% !important; }
                                 </tr>
                                 <tr>
                                     <td colspan="2" align="left" style="padding:12px 0 0; font-family:Arial, Helvetica, sans-serif; font-size:15px; line-height:24px; color:#455466; text-align:left;">
-                                        GPU_USER ve INNOVA_ODI semalarinin oracle-db-ddl-sync ile otomatik DDL senkronizasyonu tamamlandi.
+                                        GPU_USER ve INNOVA_ODI şemalarının oracle-db-ddl-sync ile otomatik DDL senkronizasyonu tamamlandı.
                                     </td>
                                 </tr>
                             </table>
@@ -758,7 +758,7 @@ html, body { margin:0 !important; padding:0 !important; width:100% !important; }
                                                     <td class="metric-content" align="left" style="padding:16px 18px; text-align:left;">
                                                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; border-collapse:collapse;">
                                                             <tr>
-                                                                <td class="metric-label" style="font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:18px; font-weight:700; letter-spacing:0.7px; color:#637184; text-align:left;">SURE</td>
+                                                                <td class="metric-label" style="font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:18px; font-weight:700; letter-spacing:0.7px; color:#637184; text-align:left;">SÜRE</td>
                                                             </tr>
                                                             <tr>
                                                                 <td class="metric-value" style="padding-top:6px; font-family:Arial, Helvetica, sans-serif; font-size:22px; line-height:28px; font-weight:700; color:#202C39; text-align:left;">${htmlEscape(buildDuration)}</td>
@@ -782,7 +782,7 @@ html, body { margin:0 !important; padding:0 !important; width:100% !important; }
                                                     <td class="metric-content" align="left" style="padding:16px 18px; text-align:left;">
                                                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; border-collapse:collapse;">
                                                             <tr>
-                                                                <td class="metric-label" style="font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:18px; font-weight:700; letter-spacing:0.7px; color:#637184; text-align:left;">DEGISEN DOSYA</td>
+                                                                <td class="metric-label" style="font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:18px; font-weight:700; letter-spacing:0.7px; color:#637184; text-align:left;">DEĞİŞEN DOSYA</td>
                                                             </tr>
                                                             <tr>
                                                                 <td class="metric-value" style="padding-top:6px; font-family:Arial, Helvetica, sans-serif; font-size:22px; line-height:28px; font-weight:700; color:#202C39; text-align:left;">${changedFileDisplay}</td>
@@ -819,7 +819,7 @@ html, body { margin:0 !important; padding:0 !important; width:100% !important; }
                                         <td align="left" valign="top" class="meta-value" style="padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#455466; font-family:Consolas, 'Courier New', monospace; font-size:14px; line-height:22px; font-weight:400; text-align:left; word-wrap:break-word; overflow-wrap:anywhere;">${htmlEscape(shortCommitHash)}</td>
                                     </tr>
                                     <tr>
-                                        <th scope="row" width="190" align="left" valign="top" class="meta-key" style="width:190px; padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:700; text-align:left;">Git Kullanicisi</th>
+                                        <th scope="row" width="190" align="left" valign="top" class="meta-key" style="width:190px; padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:700; text-align:left;">Git Kullanıcısı</th>
                                         <td align="left" valign="top" class="meta-value" style="padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#455466; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:700; text-align:left; word-wrap:break-word; overflow-wrap:anywhere;">${htmlEscape(gitUser)}</td>
                                     </tr>
                                     <tr>
@@ -835,10 +835,10 @@ html, body { margin:0 !important; padding:0 !important; width:100% !important; }
                         </td>
                     </tr>
 
-                    <!-- DB DEGISIKLIKLERI -->
+                    <!-- DB DEĞİŞİKLİKLERİ -->
                     <tr>
                         <td class="content-pad section-pad" align="left" style="padding:28px 32px 0; text-align:left;">
-                            <h2 id="db-degisiklikleri" style="margin:0 0 12px; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:17px; line-height:24px; font-weight:700; text-align:left;">DB Degisiklikleri</h2>
+                            <h2 id="db-degisiklikleri" style="margin:0 0 12px; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:17px; line-height:24px; font-weight:700; text-align:left;">DB Değişiklikleri</h2>
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%; border:1px solid #DDE3E9; border-collapse:separate; background-color:#FFFFFF;">
                                 <tr>
                                     <td align="left" style="padding:16px 18px; text-align:left;">
@@ -868,7 +868,7 @@ html, body { margin:0 !important; padding:0 !important; width:100% !important; }
                             </table>
                             <p id="durum-aciklamalari" style="margin:10px 0 0; color:#637184; font-family:Arial, Helvetica, sans-serif; font-size:13px; line-height:22px; text-align:left;">
                                 <span style="display:inline-block; white-space:nowrap; padding-right:14px;"><b>E</b>: Eklendi</span>
-                                <span style="display:inline-block; white-space:nowrap; padding-right:14px;"><b>D</b>: Degistirildi</span>
+                                <span style="display:inline-block; white-space:nowrap; padding-right:14px;"><b>D</b>: Değiştirildi</span>
                                 <span style="display:inline-block; white-space:nowrap;"><b>S</b>: Silindi</span>
                             </p>
                         </td>
@@ -882,7 +882,7 @@ html, body { margin:0 !important; padding:0 !important; width:100% !important; }
                                     href="${env.BUILD_URL}" fillcolor="#364A5E" strokecolor="#364A5E"
                                     style="height:46px; width:184px; v-text-anchor:middle;">
                                 <w:anchorlock/>
-                                <center style="font-family:Arial, Helvetica, sans-serif; color:#FFFFFF; font-size:14px; font-weight:bold;">Build Detayini Ac</center>
+                                <center style="font-family:Arial, Helvetica, sans-serif; color:#FFFFFF; font-size:14px; font-weight:bold;">Build Detayını Aç</center>
                             </v:rect>
                             <![endif]-->
                             <!--[if !mso]><!-->
@@ -890,7 +890,7 @@ html, body { margin:0 !important; padding:0 !important; width:100% !important; }
                                 <tr>
                                     <td align="center" bgcolor="#364A5E" style="border:1px solid #364A5E; background-color:#364A5E; text-align:center;">
                                         <a href="${env.BUILD_URL}" style="display:inline-block; width:138px; padding:12px 22px; color:#FFFFFF; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:20px; font-weight:700; text-decoration:none; text-align:center;">
-                                            <span style="color:#FFFFFF;">Build Detayini Ac</span>
+                                            <span style="color:#FFFFFF;">Build Detayını Aç</span>
                                         </a>
                                     </td>
                                 </tr>
@@ -901,7 +901,7 @@ html, body { margin:0 !important; padding:0 !important; width:100% !important; }
 
                     <!-- ALT BILGI -->
                     <tr>
-                        <td align="left" bgcolor="#FFFFFF" class="content-pad footer-pad" style="padding:17px 32px; border-top:1px solid #DDE3E9; background-color:#FFFFFF; color:#637184; font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:20px; text-align:left;">Bu bildirim oracle-db-ddl-sync Jenkins pipeline'i tarafindan otomatik olarak olusturulmustur. Alici listesi '${htmlEscape(params.NOTIFY_TO_CREDENTIAL_ID)}' credential'i ile yonetilir.</td>
+                        <td align="left" bgcolor="#FFFFFF" class="content-pad footer-pad" style="padding:17px 32px; border-top:1px solid #DDE3E9; background-color:#FFFFFF; color:#637184; font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:20px; text-align:left;">Bu bildirim oracle-db-ddl-sync Jenkins pipeline'ı tarafından otomatik olarak oluşturulmuştur. Alıcı listesi '${htmlEscape(params.NOTIFY_TO_CREDENTIAL_ID)}' credential'ı ile yönetilir.</td>
                     </tr>
                             </table>
                         </td>
@@ -917,18 +917,18 @@ html, body { margin:0 !important; padding:0 !important; width:100% !important; }
 
                 """
 
-                // Alici listesi bir credential'da tutulur (mail listesi de
-                // erisim/dagitim bilgisi sayilir); withCredentials disinda
-                // hicbir noktada params/env icinde acik durmaz.
+                // Alıcı listesi bir credential'da tutulur (mail listesi de
+                // erişim/dağıtım bilgisi sayılır); withCredentials dışında
+                // hiçbir noktada params/env içinde açık durmaz.
                 withCredentials([
                     string(
                         credentialsId: "${params.NOTIFY_TO_CREDENTIAL_ID}",
                         variable: 'NOTIFY_TO_RAW'
                     )
                 ]) {
-                    // emailext virgulle ayrilmis adres listesi bekler;
-                    // credential icinde "a@x.com;b@x.com" gibi noktali
-                    // virgulle yazilmasina da izin vermek icin donusturuluyor.
+                    // emailext virgülle ayrılmış adres listesi bekler;
+                    // credential içinde "a@x.com;b@x.com" gibi noktalı
+                    // virgülle yazılmasına da izin vermek için dönüştürülüyor.
                     def recipients =
                         env.NOTIFY_TO_RAW
                             .split('[;,]')
