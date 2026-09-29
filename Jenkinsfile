@@ -3,6 +3,13 @@
 // artik Oracle'a network uzerinden dogrudan baglanip DBMS_METADATA.GET_DDL
 // cagiran bir Python paketi calisir; sonuc gpu-db checkout'una yazilir ve
 // (credential'lar tanimliysa) push edilir.
+//
+// Baska bir ekip bu Jenkinsfile'i degistirmeden yeniden kullanabilir: kendi
+// Jenkins credential'larini (asagidaki *_CREDENTIAL_ID parametrelerinin
+// varsayilan degerleriyle ayni TURDE: Secret text / Username with password)
+// kendi ID'leriyle tanimlar, kendi hedef git reposunda yazma yetkisi olan
+// bir kullanici ile bu credential'lari olusturur, ve job olustururken bu
+// parametrelerin degerlerini kendi ID'leriyle degistirir. Kod degismez.
 
 pipeline {
     agent any
@@ -11,21 +18,60 @@ pipeline {
         disableConcurrentBuilds()
     }
 
+    parameters {
+        string(
+            name: 'GIT_REPO_NAME',
+            defaultValue: 'gpu-db',
+            description: 'Hedef DDL reposunun goruntulenen adi (yalniz build raporu/mail icin kullanilir).'
+        )
+        string(
+            name: 'GIT_BRANCH',
+            defaultValue: 'master',
+            description: 'DDL degisikliklerinin push edilecegi hedef branch.'
+        )
+        string(
+            name: 'GIT_REPO_URL',
+            defaultValue: 'https://tlcbitbucket.innova.com.tr/scm/skyrsm/gpu-db.git',
+            description: 'DDL dosyalarinin yazilacagi ve push edilecegi git reposunun URL\'i.'
+        )
+        string(
+            name: 'BITBUCKET_CREDENTIAL_ID',
+            defaultValue: 'gpu-db-http-oracle-ddl-sync',
+            description: 'GIT_REPO_URL icin okuma+yazma yetkili Jenkins credential ID\'si (Kind: Username with password).'
+        )
+        string(
+            name: 'ORACLE_DSN_CREDENTIAL_ID',
+            defaultValue: 'oracle-ddl-sync-dsn',
+            description: 'Oracle baglanti bilgisini (host:port/service_name) tasiyan credential ID\'si (Kind: Secret text).'
+        )
+        string(
+            name: 'GPU_USER_DB_CREDENTIAL_ID',
+            defaultValue: 'oracle-ddl-sync-gpu-user-db',
+            description: 'Birinci Oracle semasinin kullanici/sifresini tasiyan credential ID\'si (Kind: Username with password).'
+        )
+        string(
+            name: 'INNOVA_ODI_DB_CREDENTIAL_ID',
+            defaultValue: 'oracle-ddl-sync-innova-odi-db',
+            description: 'Ikinci Oracle semasinin kullanici/sifresini tasiyan credential ID\'si (Kind: Username with password).'
+        )
+        string(
+            name: 'CONFIG_PATH',
+            defaultValue: 'oracle-db-ddl-sync/config/example.toml',
+            description: 'oracle-db-ddl-sync CLI icin config dosyasi yolu (checkout workspace koku baz alinir). Farkli sema/dizin duzeni icin kendi config dosyanizi ekleyip yolunu buraya yazin.'
+        )
+        string(
+            name: 'NOTIFY_TO',
+            defaultValue: 'mkaracan@innova.com.tr',
+            description: 'Build sonuc mailinin gonderilecegi adres(ler), virgulle ayrilabilir. Ekip/ortam basina degistirilir.'
+        )
+    }
+
     environment {
-        GIT_REPO_NAME = "gpu-db"
-        GIT_BRANCH = "master"
-        GIT_REPO_URL = "https://tlcbitbucket.innova.com.tr/scm/skyrsm/gpu-db.git"
-
-        BITBUCKET_CREDENTIAL_ID = "gpu-db-http-oracle-ddl-sync"
-
-        ORACLE_DSN_CREDENTIAL_ID = "oracle-ddl-sync-dsn"
-        GPU_USER_DB_CREDENTIAL_ID = "oracle-ddl-sync-gpu-user-db"
-        INNOVA_ODI_DB_CREDENTIAL_ID = "oracle-ddl-sync-innova-odi-db"
-
-        // Test asamasinda yalniz mkaracan@innova.com.tr'a gider; dogrulama
-        // tamamlandiktan sonra gpu-dev@innova.com.tr gibi genis listeye
-        // acikca degistirilecek.
-        NOTIFY_TO = "mkaracan@innova.com.tr"
+        // Bu iki deger shell adimlarinda gercek process environment variable
+        // olarak gerekli (CLI'in kendisi bunlari okuyor); digerleri Groovy
+        // tarafinda dogrudan params.* olarak kullaniliyor.
+        GIT_REPO_URL = "${params.GIT_REPO_URL}"
+        CONFIG_PATH = "${params.CONFIG_PATH}"
     }
 
     triggers {
@@ -36,9 +82,9 @@ pipeline {
         stage('Checkout gpu-db master') {
             steps {
                 dir('gpu-db') {
-                    git branch: "${env.GIT_BRANCH}",
-                        credentialsId: "${env.BITBUCKET_CREDENTIAL_ID}",
-                        url: "${env.GIT_REPO_URL}"
+                    git branch: "${params.GIT_BRANCH}",
+                        credentialsId: "${params.BITBUCKET_CREDENTIAL_ID}",
+                        url: "${params.GIT_REPO_URL}"
                 }
             }
         }
@@ -67,21 +113,21 @@ pipeline {
             steps {
                 withCredentials([
                     string(
-                        credentialsId: "${env.ORACLE_DSN_CREDENTIAL_ID}",
+                        credentialsId: "${params.ORACLE_DSN_CREDENTIAL_ID}",
                         variable: 'ORACLE_DSN'
                     ),
                     usernamePassword(
-                        credentialsId: "${env.GPU_USER_DB_CREDENTIAL_ID}",
+                        credentialsId: "${params.GPU_USER_DB_CREDENTIAL_ID}",
                         usernameVariable: 'GPU_USER_DB_USER',
                         passwordVariable: 'GPU_USER_DB_PASSWORD'
                     ),
                     usernamePassword(
-                        credentialsId: "${env.INNOVA_ODI_DB_CREDENTIAL_ID}",
+                        credentialsId: "${params.INNOVA_ODI_DB_CREDENTIAL_ID}",
                         usernameVariable: 'INNOVA_ODI_DB_USER',
                         passwordVariable: 'INNOVA_ODI_DB_PASSWORD'
                     ),
                     usernamePassword(
-                        credentialsId: "${env.BITBUCKET_CREDENTIAL_ID}",
+                        credentialsId: "${params.BITBUCKET_CREDENTIAL_ID}",
                         usernameVariable: 'GIT_USERNAME',
                         passwordVariable: 'GIT_PASSWORD'
                     )
@@ -98,9 +144,8 @@ pipeline {
                             script: '''
                                 set +x
                                 set -eu
-                                export GIT_REPO_URL="${GIT_REPO_URL}"
                                 oracle-db-ddl-sync/.venv/bin/oracle-db-ddl-sync \
-                                    --config oracle-db-ddl-sync/config/example.toml \
+                                    --config "$CONFIG_PATH" \
                                     --repo-root gpu-db
                             '''
                         ).toString()
@@ -753,11 +798,11 @@ html, body { margin:0 !important; padding:0 !important; width:100% !important; }
                                 <tbody>
                                     <tr>
                                         <th scope="row" width="190" align="left" valign="top" class="meta-key" style="width:190px; padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:700; text-align:left;">Repository</th>
-                                        <td align="left" valign="top" class="meta-value" style="padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#455466; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:400; text-align:left; word-wrap:break-word; overflow-wrap:anywhere;">${htmlEscape(env.GIT_REPO_NAME)}</td>
+                                        <td align="left" valign="top" class="meta-value" style="padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#455466; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:400; text-align:left; word-wrap:break-word; overflow-wrap:anywhere;">${htmlEscape(params.GIT_REPO_NAME)}</td>
                                     </tr>
                                     <tr>
                                         <th scope="row" width="190" align="left" valign="top" class="meta-key" style="width:190px; padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:700; text-align:left;">Branch</th>
-                                        <td align="left" valign="top" class="meta-value" style="padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#455466; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:400; text-align:left; word-wrap:break-word; overflow-wrap:anywhere;">${htmlEscape(env.GIT_BRANCH)}</td>
+                                        <td align="left" valign="top" class="meta-value" style="padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#455466; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:400; text-align:left; word-wrap:break-word; overflow-wrap:anywhere;">${htmlEscape(params.GIT_BRANCH)}</td>
                                     </tr>
                                     <tr>
                                         <th scope="row" width="190" align="left" valign="top" class="meta-key" style="width:190px; padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:700; text-align:left;">Commit</th>
@@ -846,7 +891,7 @@ html, body { margin:0 !important; padding:0 !important; width:100% !important; }
 
                     <!-- ALT BILGI -->
                     <tr>
-                        <td align="left" bgcolor="#FFFFFF" class="content-pad footer-pad" style="padding:17px 32px; border-top:1px solid #DDE3E9; background-color:#FFFFFF; color:#637184; font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:20px; text-align:left;">Bu bildirim oracle-db-ddl-sync Jenkins pipeline'i tarafindan otomatik olarak olusturulmustur. Test asamasinda yalniz ${htmlEscape(env.NOTIFY_TO)} adresine gonderilir.</td>
+                        <td align="left" bgcolor="#FFFFFF" class="content-pad footer-pad" style="padding:17px 32px; border-top:1px solid #DDE3E9; background-color:#FFFFFF; color:#637184; font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:20px; text-align:left;">Bu bildirim oracle-db-ddl-sync Jenkins pipeline'i tarafindan otomatik olarak olusturulmustur. Test asamasinda yalniz ${htmlEscape(params.NOTIFY_TO)} adresine gonderilir.</td>
                     </tr>
                             </table>
                         </td>
@@ -863,7 +908,7 @@ html, body { margin:0 !important; padding:0 !important; width:100% !important; }
                 """
 
                 emailext(
-                    to: "${env.NOTIFY_TO}",
+                    to: "${params.NOTIFY_TO}",
                     subject: emailSubject,
                     body: emailBody,
                     mimeType: 'text/html; charset=UTF-8'
