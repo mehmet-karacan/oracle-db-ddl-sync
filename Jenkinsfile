@@ -5,11 +5,11 @@
 // (credential'lar tanimliysa) push edilir.
 //
 // Baska bir ekip bu Jenkinsfile'i degistirmeden yeniden kullanabilir: kendi
-// Jenkins credential'larini (asagidaki *_CREDENTIAL_ID parametrelerinin
-// varsayilan degerleriyle ayni TURDE: Secret text / Username with password)
-// kendi ID'leriyle tanimlar, kendi hedef git reposunda yazma yetkisi olan
-// bir kullanici ile bu credential'lari olusturur, ve job olustururken bu
-// parametrelerin degerlerini kendi ID'leriyle degistirir. Kod degismez.
+// hedef git reposunda yazma yetkisi olan bir Bitbucket kullanicisi ve kendi
+// Oracle DB erisimleri icin Jenkins > Credentials altinda uygun turde
+// (asagidaki *_CREDENTIAL_ID parametrelerinde belirtilen Kind ile ayni)
+// credential olusturur; build baslatirken bu parametreler birer dropdown
+// olarak gorunur, kendi credential'larini secer. Kod degismez.
 
 pipeline {
     agent any
@@ -34,25 +34,33 @@ pipeline {
             defaultValue: 'https://tlcbitbucket.innova.com.tr/scm/skyrsm/gpu-db.git',
             description: 'DDL dosyalarinin yazilacagi ve push edilecegi git reposunun URL\'i.'
         )
-        string(
+        credentials(
             name: 'BITBUCKET_CREDENTIAL_ID',
             defaultValue: 'gpu-db-http-oracle-ddl-sync',
-            description: 'GIT_REPO_URL icin okuma+yazma yetkili Jenkins credential ID\'si (Kind: Username with password).'
+            description: 'GIT_REPO_URL icin okuma+yazma yetkili credential. Listede gormuyorsaniz once Jenkins > Credentials altinda (Kind: Username with password) olusturun.',
+            credentialType: 'com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl',
+            required: true
         )
-        string(
+        credentials(
             name: 'ORACLE_DSN_CREDENTIAL_ID',
             defaultValue: 'oracle-ddl-sync-dsn',
-            description: 'Oracle baglanti bilgisini (host:port/service_name) tasiyan credential ID\'si (Kind: Secret text).'
+            description: 'Oracle baglanti bilgisini (host:port/service_name) tasiyan credential. Listede gormuyorsaniz once Jenkins > Credentials altinda (Kind: Secret text) olusturun.',
+            credentialType: 'org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl',
+            required: true
         )
-        string(
+        credentials(
             name: 'GPU_USER_DB_CREDENTIAL_ID',
             defaultValue: 'oracle-ddl-sync-gpu-user-db',
-            description: 'Birinci Oracle semasinin kullanici/sifresini tasiyan credential ID\'si (Kind: Username with password).'
+            description: 'Birinci Oracle semasinin kullanici/sifresini tasiyan credential (Kind: Username with password).',
+            credentialType: 'com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl',
+            required: true
         )
-        string(
+        credentials(
             name: 'INNOVA_ODI_DB_CREDENTIAL_ID',
             defaultValue: 'oracle-ddl-sync-innova-odi-db',
-            description: 'Ikinci Oracle semasinin kullanici/sifresini tasiyan credential ID\'si (Kind: Username with password).'
+            description: 'Ikinci Oracle semasinin kullanici/sifresini tasiyan credential (Kind: Username with password).',
+            credentialType: 'com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl',
+            required: true
         )
         string(
             name: 'CONFIG_PATH',
