@@ -1,0 +1,363 @@
+<!--
+    oracle-db-ddl-sync build report email template.
+
+    Placeholders (replaced by Jenkinsfile with literal string substitution,
+    already HTML-escaped where the value could contain user/DB-controlled
+    text): {{BUILD_NUMBER}} {{STATUS_BACKGROUND}} {{STATUS_BORDER}}
+    {{STATUS_COLOR}} {{RESULT_TEXT_UPPER}} {{BUILD_DURATION}}
+    {{CHANGED_FILE_DISPLAY}} {{GIT_REPO_NAME}} {{GIT_BRANCH}}
+    {{SHORT_COMMIT_HASH}} {{GIT_USER}} {{PUSH_STATUS}} {{JOB_NAME}}
+    {{CHANGE_SUMMARY_TITLE}} {{CHANGE_SUMMARY_STATUS}} {{CHANGE_ROWS}}
+    {{BUILD_URL}} {{NOTIFY_TO_CREDENTIAL_ID}}
+
+    {{CHANGE_ROWS}} is itself pre-rendered HTML <tr> markup (built by the
+    Jenkinsfile from the git diff), not plain text -- do not HTML-escape it
+    again if you ever re-wire how it's substituted in.
+
+    A different team can drop in their own copy of this file (own colors,
+    layout, branding) and point the job's MAIL_TEMPLATE_PATH parameter at
+    it -- no Jenkinsfile/Groovy change required, as long as every
+    placeholder above is still present somewhere in the file.
+-->
+<!doctype html>
+<html lang="tr" dir="ltr"
+      xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:v="urn:schemas-microsoft-com:vml"
+      xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="x-apple-disable-message-reformatting">
+<title>Oracle DB DDL Sync - Build #{{BUILD_NUMBER}}</title>
+
+    <!--[if mso]>
+    <xml>
+        <o:OfficeDocumentSettings>
+            <o:PixelsPerInch>96</o:PixelsPerInch>
+        </o:OfficeDocumentSettings>
+    </xml>
+    <style type="text/css">
+        body, table, td, th, p, h1, h2, a { font-family:Arial, Helvetica, sans-serif !important; }
+        table { border-collapse:collapse; }
+        .path-text { word-break:break-all !important; }
+    </style>
+    <![endif]-->
+
+    <style type="text/css">
+html, body { margin:0 !important; padding:0 !important; width:100% !important; }
+        body, table, td, th, p, a { -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
+        table, td, th { mso-table-lspace:0pt; mso-table-rspace:0pt; }
+        table { border-spacing:0; }
+        p, h1, h2 { margin:0; }
+        a[x-apple-data-detectors] { color:inherit !important; text-decoration:none !important; }
+        a:focus-visible { outline:2px solid #758DA6; outline-offset:4px; }
+
+        @media only screen and (min-width:601px) {
+            .col-status { width:70px !important; }
+            .col-number { width:84px !important; }
+        }
+
+        @media only screen and (max-width:600px) {
+            .shell-pad { padding:12px 8px !important; }
+            .content-pad { padding-left:18px !important; padding-right:18px !important; }
+            .header-pad { padding-top:24px !important; padding-bottom:24px !important; }
+            .header-main, .header-status { display:block !important; width:auto !important; }
+            .header-status { padding:16px 0 0 !important; text-align:left !important; }
+            .status-table { float:none !important; margin:0 !important; }
+            .header-title { font-size:25px !important; line-height:32px !important; }
+            .section-pad { padding-top:24px !important; }
+            .metric-column { display:block !important; width:100% !important; max-width:100% !important; min-width:0 !important; }
+            .metric-inset { padding:0 0 10px !important; }
+            .metric-last { padding-bottom:0 !important; }
+            .metric-value { font-size:21px !important; line-height:28px !important; }
+            .metric-content { padding:14px 16px !important; }
+            .meta-key, .meta-value { display:block !important; width:auto !important; }
+            .meta-key { padding:12px 14px 2px !important; border-bottom:0 !important; }
+            .meta-value { padding:0 14px 12px !important; }
+            .col-status { width:54px !important; }
+            .col-number { width:66px !important; }
+            .file-head { padding:11px 5px !important; font-size:13px !important; line-height:20px !important; }
+            .file-cell { padding:12px 5px !important; }
+            .path-text { font-size:13px !important; line-height:21px !important; }
+            .footer-pad { padding-top:16px !important; padding-bottom:16px !important; }
+        }
+
+        @media only screen and (max-width:360px) {
+            .content-pad { padding-left:14px !important; padding-right:14px !important; }
+            .col-status { width:48px !important; }
+            .col-number { width:60px !important; }
+            .file-head, .file-cell { padding-left:4px !important; padding-right:4px !important; }
+        }
+    </style>
+
+</head>
+<body bgcolor="#FFFFFF"
+      style="margin:0; padding:0; width:100%; background-color:#FFFFFF; color:#202C39; font-family:Arial, Helvetica, sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+           bgcolor="#FFFFFF"
+           style="width:100%; border-collapse:collapse; background-color:#FFFFFF;">
+        <tr>
+            <td align="center" class="shell-pad" style="padding:28px 12px;">
+                <!--[if mso]>
+                <table role="presentation" width="780" align="center" cellpadding="0" cellspacing="0" border="0">
+                    <tr><td>
+                <![endif]-->
+
+                <table role="presentation"
+                       width="100%"
+                       align="center"
+                       cellpadding="1"
+                       cellspacing="0"
+                       border="0"
+                       bgcolor="#DDE3E9"
+                       style="
+                           width: 100%;
+                           max-width: 780px;
+                           margin: 0 auto;
+                           background-color: #DDE3E9;
+                           border-collapse: separate;
+                       ">
+                    <tr>
+                        <td bgcolor="#FFFFFF"
+                            style="
+                                padding: 0;
+                                background-color: #FFFFFF;
+                            ">
+
+                            <table role="presentation"
+                                   width="100%"
+                                   align="center"
+                                   cellpadding="0"
+                                   cellspacing="0"
+                                   border="0"
+                                   bgcolor="#FFFFFF"
+                                   class="email-card"
+                                   style="
+                                       width: 100%;
+                                       border-collapse: separate;
+                                       background-color: #FFFFFF;
+                                   ">
+
+                    <!-- BAŞLIK -->
+                    <tr>
+                        <td class="content-pad header-pad" style="padding:30px 32px 26px; border-bottom:1px solid #DDE3E9;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; border-collapse:collapse;">
+                                <tr>
+                                    <td class="header-main" align="left" valign="top" style="text-align:left;">
+                                        <p style="margin:0 0 8px; font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:18px; font-weight:700; letter-spacing:1.2px; color:#637184;">ORACLE DB DDL SYNC</p>
+                                        <h1 class="header-title" style="margin:0; font-family:Arial, Helvetica, sans-serif; font-size:26px; line-height:34px; font-weight:700; word-wrap:break-word; overflow-wrap:anywhere; color:#202C39;">Oracle DB DDL Senkronizasyonu</h1>
+                                    </td>
+                                    <td width="118" class="header-status" align="right" valign="top" style="width:118px; padding:0 0 0 20px; text-align:right;">
+                                        <table role="presentation" class="status-table" align="right" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;">
+                                            <tr>
+                                                <td align="center" bgcolor="{{STATUS_BACKGROUND}}" style="padding:8px 14px; border:1px solid {{STATUS_BORDER}}; background-color:{{STATUS_BACKGROUND}}; color:{{STATUS_COLOR}}; font-family:Arial, Helvetica, sans-serif; font-size:13px; line-height:20px; font-weight:700; text-align:center; white-space:nowrap;">{{RESULT_TEXT_UPPER}}</td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td colspan="2" align="left" style="padding:12px 0 0; font-family:Arial, Helvetica, sans-serif; font-size:15px; line-height:24px; color:#455466; text-align:left;">
+                                        GPU_USER ve INNOVA_ODI şemalarının oracle-db-ddl-sync ile otomatik DDL senkronizasyonu tamamlandı.
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- EŞİT GENİŞLİKTE ÖZET KARTLARI / MSO HAYALET TABLO -->
+                    <tr>
+                        <td class="content-pad section-pad" align="left" style="padding:24px 26px 0; font-size:0; text-align:left;">
+                            <!--[if mso]>
+                            <table role="presentation" width="726" cellpadding="0" cellspacing="0" border="0"><tr>
+                            <![endif]-->
+
+                            <!--[if mso]><td width="242" valign="top"><![endif]-->
+                            <div class="metric-column" style="display:inline-block; width:33.3333%; min-width:160px; max-width:242px; vertical-align:top;">
+                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; border-collapse:separate;">
+                                    <tr>
+                                        <td class="metric-inset" style="padding:0 6px;">
+                                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" class="metric-card" style="width:100%; border:1px solid #DDE3E9; border-collapse:separate; background-color:#FFFFFF;">
+                                                <tr>
+                                                    <td class="metric-content" align="left" style="padding:16px 18px; text-align:left;">
+                                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; border-collapse:collapse;">
+                                                            <tr>
+                                                                <td class="metric-label" style="font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:18px; font-weight:700; letter-spacing:0.7px; color:#637184; text-align:left;">BUILD</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td class="metric-value" style="padding-top:6px; font-family:Arial, Helvetica, sans-serif; font-size:22px; line-height:28px; font-weight:700; color:#202C39; text-align:left;">#{{BUILD_NUMBER}}</td>
+                                                            </tr>
+                                                        </table>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div><!--[if mso]></td><![endif]-->
+
+                            <!--[if mso]><td width="242" valign="top"><![endif]-->
+                            <div class="metric-column" style="display:inline-block; width:33.3333%; min-width:160px; max-width:242px; vertical-align:top;">
+                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; border-collapse:separate;">
+                                    <tr>
+                                        <td class="metric-inset" style="padding:0 6px;">
+                                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" class="metric-card" style="width:100%; border:1px solid #DDE3E9; border-collapse:separate; background-color:#FFFFFF;">
+                                                <tr>
+                                                    <td class="metric-content" align="left" style="padding:16px 18px; text-align:left;">
+                                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; border-collapse:collapse;">
+                                                            <tr>
+                                                                <td class="metric-label" style="font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:18px; font-weight:700; letter-spacing:0.7px; color:#637184; text-align:left;">SÜRE</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td class="metric-value" style="padding-top:6px; font-family:Arial, Helvetica, sans-serif; font-size:22px; line-height:28px; font-weight:700; color:#202C39; text-align:left;">{{BUILD_DURATION}}</td>
+                                                            </tr>
+                                                        </table>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div><!--[if mso]></td><![endif]-->
+
+                            <!--[if mso]><td width="242" valign="top"><![endif]-->
+                            <div class="metric-column" style="display:inline-block; width:33.3333%; min-width:160px; max-width:242px; vertical-align:top;">
+                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; border-collapse:separate;">
+                                    <tr>
+                                        <td class="metric-inset metric-last" style="padding:0 6px;">
+                                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" class="metric-card" style="width:100%; border:1px solid #DDE3E9; border-collapse:separate; background-color:#FFFFFF;">
+                                                <tr>
+                                                    <td class="metric-content" align="left" style="padding:16px 18px; text-align:left;">
+                                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; border-collapse:collapse;">
+                                                            <tr>
+                                                                <td class="metric-label" style="font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:18px; font-weight:700; letter-spacing:0.7px; color:#637184; text-align:left;">DEĞİŞEN DOSYA</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td class="metric-value" style="padding-top:6px; font-family:Arial, Helvetica, sans-serif; font-size:22px; line-height:28px; font-weight:700; color:#202C39; text-align:left;">{{CHANGED_FILE_DISPLAY}}</td>
+                                                            </tr>
+                                                        </table>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div><!--[if mso]></td><![endif]-->
+
+                            <!--[if mso]></tr></table><![endif]-->
+                        </td>
+                    </tr>
+
+                    <!-- BUILD BILGILERI -->
+                    <tr>
+                        <td class="content-pad section-pad" align="left" style="padding:28px 32px 0; text-align:left;">
+                            <h2 id="build-bilgileri" style="margin:0 0 12px; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:17px; line-height:24px; font-weight:700; text-align:left;">Build Bilgileri</h2>
+                            <table aria-labelledby="build-bilgileri" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" class="meta-table" style="width:100%; table-layout:fixed; border:1px solid #DDE3E9; border-collapse:separate; background-color:#FFFFFF;">
+                                <tbody>
+                                    <tr>
+                                        <th scope="row" width="190" align="left" valign="top" class="meta-key" style="width:190px; padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:700; text-align:left;">Repository</th>
+                                        <td align="left" valign="top" class="meta-value" style="padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#455466; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:400; text-align:left; word-wrap:break-word; overflow-wrap:anywhere;">{{GIT_REPO_NAME}}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" width="190" align="left" valign="top" class="meta-key" style="width:190px; padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:700; text-align:left;">Branch</th>
+                                        <td align="left" valign="top" class="meta-value" style="padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#455466; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:400; text-align:left; word-wrap:break-word; overflow-wrap:anywhere;">{{GIT_BRANCH}}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" width="190" align="left" valign="top" class="meta-key" style="width:190px; padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:700; text-align:left;">Commit</th>
+                                        <td align="left" valign="top" class="meta-value" style="padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#455466; font-family:Consolas, 'Courier New', monospace; font-size:14px; line-height:22px; font-weight:400; text-align:left; word-wrap:break-word; overflow-wrap:anywhere;">{{SHORT_COMMIT_HASH}}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" width="190" align="left" valign="top" class="meta-key" style="width:190px; padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:700; text-align:left;">Git Kullanıcısı</th>
+                                        <td align="left" valign="top" class="meta-value" style="padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#455466; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:700; text-align:left; word-wrap:break-word; overflow-wrap:anywhere;">{{GIT_USER}}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" width="190" align="left" valign="top" class="meta-key" style="width:190px; padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:700; text-align:left;">Push Durumu</th>
+                                        <td align="left" valign="top" class="meta-value" style="padding:12px 16px; border-bottom:1px solid #DDE3E9; color:#455466; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:400; text-align:left; word-wrap:break-word; overflow-wrap:anywhere;">{{PUSH_STATUS}}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" width="190" align="left" valign="top" class="meta-key" style="width:190px; padding:12px 16px; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:700; text-align:left;">Jenkins Job</th>
+                                        <td align="left" valign="top" class="meta-value" style="padding:12px 16px; color:#455466; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; font-weight:400; text-align:left; word-wrap:break-word; overflow-wrap:anywhere;">{{JOB_NAME}}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- DB DEĞİŞİKLİKLERİ -->
+                    <tr>
+                        <td class="content-pad section-pad" align="left" style="padding:28px 32px 0; text-align:left;">
+                            <h2 id="db-degisiklikleri" style="margin:0 0 12px; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:17px; line-height:24px; font-weight:700; text-align:left;">DB Değişiklikleri</h2>
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%; border:1px solid #DDE3E9; border-collapse:separate; background-color:#FFFFFF;">
+                                <tr>
+                                    <td align="left" style="padding:16px 18px; text-align:left;">
+                                        <p style="margin:0 0 6px; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:15px; line-height:23px; font-weight:700;">{{CHANGE_SUMMARY_TITLE}}</p>
+                                        <p style="margin:0 0 3px; color:#455466; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:23px;">{{CHANGE_SUMMARY_STATUS}}</p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- DOSYA TABLOSU -->
+                    <tr>
+                        <td class="content-pad" align="left" style="padding:12px 32px 0; text-align:left;">
+                            <table aria-labelledby="db-degisiklikleri" aria-describedby="durum-aciklamalari" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" class="file-table" style="width:100%; table-layout:fixed; border:1px solid #DDE3E9; border-collapse:collapse; background-color:#FFFFFF;">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" width="10%" align="center" class="col-status file-head" style="width:10%; padding:12px 8px; border-bottom:1px solid #DDE3E9; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:21px; font-weight:700; word-wrap:break-word; overflow-wrap:anywhere; text-align:center;">Durum</th>
+                                        <th scope="col" align="left" class="file-head" style="padding:12px 12px; border-bottom:1px solid #DDE3E9; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:21px; font-weight:700; word-wrap:break-word; overflow-wrap:anywhere; text-align:left;">Dosya</th>
+                                        <th scope="col" width="14%" align="center" class="col-number file-head" style="width:14%; padding:12px 8px; border-bottom:1px solid #DDE3E9; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:21px; font-weight:700; word-wrap:break-word; overflow-wrap:anywhere; text-align:center;">Eklenen</th>
+                                        <th scope="col" width="14%" align="center" class="col-number file-head" style="width:14%; padding:12px 8px; border-bottom:1px solid #DDE3E9; color:#202C39; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:21px; font-weight:700; word-wrap:break-word; overflow-wrap:anywhere; text-align:center;">Silinen</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {{CHANGE_ROWS}}
+                                </tbody>
+                            </table>
+                            <p id="durum-aciklamalari" style="margin:10px 0 0; color:#637184; font-family:Arial, Helvetica, sans-serif; font-size:13px; line-height:22px; text-align:left;">
+                                <span style="display:inline-block; white-space:nowrap; padding-right:14px;"><b>E</b>: Eklendi</span>
+                                <span style="display:inline-block; white-space:nowrap; padding-right:14px;"><b>D</b>: Değiştirildi</span>
+                                <span style="display:inline-block; white-space:nowrap;"><b>S</b>: Silindi</span>
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- BAĞLANTI -->
+                    <tr>
+                        <td class="content-pad" align="left" style="padding:26px 32px 30px; text-align:left;">
+                            <!--[if mso]>
+                            <v:rect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word"
+                                    href="{{BUILD_URL}}" fillcolor="#364A5E" strokecolor="#364A5E"
+                                    style="height:46px; width:184px; v-text-anchor:middle;">
+                                <w:anchorlock/>
+                                <center style="font-family:Arial, Helvetica, sans-serif; color:#FFFFFF; font-size:14px; font-weight:bold;">Build Detayını Aç</center>
+                            </v:rect>
+                            <![endif]-->
+                            <!--[if !mso]><!-->
+                            <table role="presentation" align="left" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;">
+                                <tr>
+                                    <td align="center" bgcolor="#364A5E" style="border:1px solid #364A5E; background-color:#364A5E; text-align:center;">
+                                        <a href="{{BUILD_URL}}" style="display:inline-block; width:138px; padding:12px 22px; color:#FFFFFF; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:20px; font-weight:700; text-decoration:none; text-align:center;">
+                                            <span style="color:#FFFFFF;">Build Detayını Aç</span>
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                            <!--<![endif]-->
+                        </td>
+                    </tr>
+
+                    <!-- ALT BILGI -->
+                    <tr>
+                        <td align="left" bgcolor="#FFFFFF" class="content-pad footer-pad" style="padding:17px 32px; border-top:1px solid #DDE3E9; background-color:#FFFFFF; color:#637184; font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:20px; text-align:left;">Bu bildirim oracle-db-ddl-sync Jenkins pipeline'ı tarafından otomatik olarak oluşturulmuştur. Alıcı listesi '{{NOTIFY_TO_CREDENTIAL_ID}}' credential'ı ile yönetilir.</td>
+                    </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+
+                <!--[if mso]></td></tr></table><![endif]-->
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
