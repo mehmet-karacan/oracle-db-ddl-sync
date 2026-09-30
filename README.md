@@ -14,7 +14,7 @@ sonucu `scp` ile geri çekiyor. Bu proje aynı işi, sunucuya SSH ile
 girmeden, doğrudan Oracle'a bağlanıp `DBMS_METADATA` çağırarak yapan
 bağımsız, **tekrar kullanılabilir** bir CLI + Jenkins job şablonudur.
 
-Kod hiçbir şemaya, repoya veya kuruma özgü bilgi içermez — hangi Oracle
+Kod hiçbir şemaya, repoya veya kuruma özgü bilgi içermez. Hangi Oracle
 şemasına bağlanacağını, DDL'in hangi git reposuna yazılacağını, hangi
 credential'ların kullanılacağını hep Jenkins build parametrelerinden okur.
 Bu README boyunca `GPU_USER`/`INNOVA_ODI` şemaları ve `gpu-db` reposu
@@ -36,14 +36,14 @@ Jenkins job'udur.
   Package (spec+body), Type (spec+body), Comment (tablo/view/mview
   yorumları), Grant (nesne üzerindeki yetkiler)
 - **Bilerek dışarıda bırakılanlar:** User, Role, Profile, Tablespace,
-  DB Link, scheduler Job/Program/Chain, Directory, Audit Policy — bunlar
+  DB Link, scheduler Job/Program/Chain, Directory, Audit Policy (bunlar
   şemanın DDL'i değil, instance genelini ilgilendiren veya şifre/secret
-  taşıyabilecek metadata
+  taşıyabilecek metadata)
 - **Otomatik filtrelenen sistem nesneleri:** `BIN$...` (recycle bin),
   `ISEQ$$_...` (identity sequence), `MLOG$_...` / `RUPD$_...` (materialized
   view log'un kendi saklama tablosu), `SYS_IOT_OVER_...`, `SYS_IL...`,
-  `SYS_FBA_HIST_...`, `SYS_TEMP_FBT` — bunlar Oracle'ın kendi ürettiği
-  nesneler, gerçek uygulama DDL'i değil
+  `SYS_FBA_HIST_...`, `SYS_TEMP_FBT` (bunlar Oracle'ın kendi ürettiği
+  nesneler, gerçek uygulama DDL'i değil)
 
 ### Klasör yapısı
 
@@ -78,8 +78,8 @@ _NO_OBJECTS_EXTRACTED.txt      # sadece şema gerçekten bomboşsa oluşur
 
 Aşağıdaki adımlar, kendi Oracle şemanız ve kendi hedef reponuz için bu
 projeyi hiç kod değiştirmeden nasıl devreye alacağınızı anlatır. Örnek
-olarak `GPU_USER`/`INNOVA_ODI` şemaları ve `gpu-db` reposu kullanılmıştır
-— siz kendi isimlerinizi yazarsınız.
+olarak `GPU_USER`/`INNOVA_ODI` şemaları ve `gpu-db` reposu kullanılmıştır;
+siz kendi isimlerinizi yazarsınız.
 
 ### 1. Hedef repo
 
@@ -125,7 +125,7 @@ ID                              Kind                    Description
 
 İlk "Build Now" sonrası job **"Build with Parameters"** haline gelir.
 Aşağıdaki tüm parametreler bir form olarak karşınıza çıkar; credential
-alanları **dropdown'dur** — 2. adımda oluşturduğunuz credential'ları
+alanları **dropdown'dur**: 2. adımda oluşturduğunuz credential'ları
 listeden seçersiniz, elle ID yazmazsınız.
 
 | Parametre | Tür | Ne için |
@@ -150,7 +150,7 @@ otomatik, aynı parametrelerle tekrarlanır.
 hangi environment değişkeninin hangi credential'a karşılık geldiğini
 tanımlar. Kendi şemalarınız için bu dosyanın bir kopyasını (örn.
 `config/benim-projem.toml`) oluşturup `CONFIG_PATH` parametresinde
-gösterin — Python koduna hiç dokunmadan farklı şema sayısı/isimleri
+gösterin; Python koduna hiç dokunmadan farklı şema sayısı/isimleri
 kullanabilirsiniz.
 
 ### 6. Farklı bir mail tasarımı istiyorsanız
@@ -212,5 +212,4 @@ bağımlılığı test sırasında sahte (fake) bir sürümle değiştirilir
   yerel geliştirme için `.env.local` kullanılır ve `.gitignore` ile korunur.
 - Jenkins credential'ları (DB şifreleri, git push token'ı, mail listesi)
   koddan tamamen ayrı, Jenkins'in kendi credential store'unda tutulur ve
-  build parametrelerinde dropdown olarak seçilir — elle ID yazılmaz.
-- Bu repo private'tır.
+  build parametrelerinde dropdown olarak seçilir, elle ID yazılmaz.
