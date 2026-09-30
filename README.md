@@ -27,7 +27,10 @@ Jenkins job'udur.
 
 ## Mimari
 
-<!-- TODO: docs/architecture.png buraya gelecek (kaynak: docs/architecture.excalidraw) -->
+![Mimari](docs/architecture.png)
+
+Diyagramın düzenlenebilir kaynağı: [`docs/architecture.excalidraw`](docs/architecture.excalidraw)
+(https://excalidraw.com adresine sürükleyip bırakarak açabilirsiniz).
 
 ## Kapsam
 
