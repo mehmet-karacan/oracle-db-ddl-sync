@@ -4,7 +4,7 @@ Oracle şema DDL'ini `DBMS_METADATA.GET_DDL` üzerinden doğrudan bir ağ
 bağlantısıyla çıkarır, hedef reponun beklediği klasör yapısına yazar ve
 (git bilgileri tanımlıysa) commit + push eder.
 
-**Maintainer:** Mehmet Karacan (`mkaracan@innova.com.tr`)
+**Proje Sorumlusu:** Mehmet Karacan (`mkaracan@innova.com.tr`)
 
 ## Arka plan ve amaç
 
